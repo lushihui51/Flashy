@@ -1,4 +1,4 @@
-# PDR 087: One meaning per color, but yellow tint's two
+# PDR 087: A few colors that each mean one thing
 
 ## Status
 
@@ -22,31 +22,27 @@ More colors can mark more states, but each one added is another meaning for the 
 
 The app is named Flashy.
 
-PDR 093 shows a visitor who is not logged in every page of the app, filled from an example library, and keeps "Log in" in the top bar for the one who wants an account. Only a visitor who is not logged in sees "Log in".
+PDR 093 shows a visitor who is not logged in every page of the app, filled from an example library, and keeps the way to log in on every page for the one who wants an account. Only a visitor who is not logged in sees "Log in". It is yellow on every page they see, in the top bar, where no page's main action sits, and the logo is yellow too.
 
 PDR 086 gives Your library and a deck's page a search, and marks the letters the user typed wherever they are found, in a deck's name and in a card's values. None of the eight colors means that something matched.
 
 A hidden answer shows in a run, and a search's mark shows in Your library and on a deck's page, so the two never share a screen.
 
-A pale yellow ground behind words is the look of a marker pen. A pale grey ground is faint on a white row, and a mark that is missed fails.
-
-PDR 054 gave the app eight colors with one meaning each, and made "Log in" yellow. This record replaces PDR 054 to give yellow tint a second meaning, and restates the rest unchanged.
+PDR 054 gave the app eight colors with one meaning each, and named in its Decision the one thing that is yellow without being a main action. This record replaces PDR 054 to say what one meaning per color is for, and to let a color be used further where the screen makes plain which use is meant.
 
 ## Decision
 
-We will give the app eight colors, and each color one meaning, the same on every screen, but for yellow tint, which has two:
+We will give the app a small set of colors, and each color one meaning, the same on every screen, so the user reads what a color means from the color alone:
 
-- Yellow is the main action, the one thing a screen is for. A screen usually has one, shown in yellow; a screen whose acts weigh alike may have none.
-- Yellow tint is what is hidden until the user shows it, and the ground behind the letters that match what the user typed in a search.
+- Yellow is the main action, the one thing a screen is for. A screen has at most one, and a screen whose acts weigh alike may have none.
+- Yellow tint is what is hidden until the user shows it.
 - Ink is what is said and what is done: words, outlines and shadows, and anything done.
 - Muted grey is what stands aside: what names or places something, and what is neither done nor wrong.
 - Line grey is what separates or has not happened.
 - Red is something that went wrong or was a struggle. Red means nothing else.
 - The ground color is the page, and white is what sits on it.
 
-We will make one thing yellow that is no screen's main action: "Log in", on every page a visitor who is not logged in sees.
-
-Besides the logo, which is also yellow, and "Log in", no screen has more than one yellow thing.
+Any color but red may be used beyond its meaning, only where the screen makes plain which use is meant.
 
 ## Alternatives considered
 
@@ -74,42 +70,27 @@ Rejected because every new screen that shows a known state in a new place would 
 
 Rejected because a screen whose acts weigh alike, such as a list, would have one of them marked as the main one for the user.
 
-### Pale grey behind the letters that match a search
+### No use of a color beyond its meaning
 
-Rejected because it is faint on a white row, and a mark that is missed fails.
+Rejected because each further use would need a color of its own, and each color added is another meaning for the user to learn.
 
-### White letters on ink for the letters that match a search
+### A further use of a color wherever it suits
 
-Rejected because it looks like text the user has selected, and is heavy across a card with several matches.
-
-### A ninth color for what matches a search
-
-Rejected because the app would gain a color used in one place.
-
-### "Log in" in white
-
-Rejected because it stands out less than yellow.
-
-### "Log in" yellow only on pages with no main action of their own
-
-Rejected because the same button would change color from page to page.
+Rejected because a user who meets one color in two uses on one screen cannot tell from the color which is meant.
 
 ## Consequences
 
 **Positive**
 
 - The user who is logged in finds the main action on any screen that has one by its yellow.
-- The user who is not logged in finds "Log in" as the brightest thing in the top bar on every page.
 - The user reads red as something that went wrong or was a struggle wherever it appears, in a run, beside a failed save or in the connection banner.
 - The user meets a new screen's states in the colors they already know.
-- The user sees at once where what they typed in a search occurs.
 
 **Negative**
 
-- The user who is not logged in sees two yellow things on a page with a main action of its own, and tells the page's main action by where it sits.
+- The user who meets a color in a further use tells which is meant from the screen, not from the color.
 - The user finds one act on a screen marked as the main one, even where another weighs nearly as much to them, and none marked on a screen whose acts weigh alike.
 - The user meets the same red for a failure and for a struggle, and tells them apart by what the red sits on.
-- The user meets yellow tint in two meanings, and tells them apart by the screen it is on.
 
 **Neutral**
 

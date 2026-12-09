@@ -24,11 +24,11 @@ A value shows in full in some places, and on one line in others, as a card's nam
 
 ## Decision
 
-We will show every value whole in the card's form: a value longer than its box wraps onto further lines, and the box grows to hold all of it.
+We will show every value whole in the card's form, however long it is.
 
-We will let a value hold line breaks. A line break shows as typed wherever the value shows in full, and as a space where a value shows on one line.
+We will let a value hold more than one line, shown as written wherever the value shows in full.
 
-From a keyboard, Enter saves the card and Shift+Enter starts a new line in the value. On a phone's on-screen keyboard, the Enter key starts a new line, and the form's button saves the card.
+We will keep saving a card to one key for a user at a keyboard, who can still start a new line in a value.
 
 ## Alternatives considered
 
@@ -44,17 +44,13 @@ Rejected because a long value can be read only by pressing into it, and the form
 
 Rejected because past the limit part of the value is hidden again.
 
-### Enter always starting a new line, with only the button saving
+### No key that saves a card, only the form's button
 
 Rejected because a user adding many cards from a keyboard loses the quick way to save.
 
 ### A value that never holds a line break
 
 Rejected because a value cannot be a short list or a few steps.
-
-### Enter starting a new line and Ctrl+Enter saving
-
-Rejected because it is unlike the apps a user knows, where Enter sends and Shift+Enter starts a new line.
 
 ## Consequences
 
@@ -67,8 +63,7 @@ Rejected because it is unlike the apps a user knows, where Enter sends and Shift
 **Negative**
 
 - The user whose cards hold long values scrolls a longer form.
-- The user at a keyboard who presses Enter meaning a new line saves the card instead.
+- The user at a keyboard learns which key saves a card and which starts a new line.
 
 **Neutral**
 
-- The user on a phone saves a card with the form's button, never from the keyboard.

@@ -14,7 +14,7 @@ PDR 034 lands a deck made from its own entry on its page, and brings one made fr
 
 PDR 035 makes a practice a set of decks the user keeps and runs many times, each run active until it ends and completed from then on. PDR 038 gives a practice at most one active run, and has starting the practice continue it. A user may leave runs of several practices active.
 
-PDR 088 makes a run as recent as the last thing the user did in it: starting it, rating a card in it, or ending it. It lists a practice never run by when it was made.
+PDR 088 makes a run as recent as the last thing the user did in it, and lists a practice never run by when it was made.
 
 PDR 078 opens the start-run sheet wherever a new run is started, set as the practice's last run was, and opens no sheet to continue an active run. PDR 080 keeps a completed run as it was.
 

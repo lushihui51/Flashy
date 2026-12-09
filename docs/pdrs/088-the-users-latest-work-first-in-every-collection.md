@@ -1,4 +1,4 @@
-# PDR 088: Latest change first, but practice decks by mastery
+# PDR 088: The user's latest work first in every collection
 
 ## Status
 
@@ -40,25 +40,19 @@ Flashy's owner, choosing decks on New practice, wants the list ordered by master
 
 PDR 086 gives Your library a search that finds a deck by its name. A library of a few decks, set out in sections by letter, would read as mostly headings.
 
-PDR 047 put what the user changed most recently first in every collection, every picker included, and rejected a picker ordered otherwise than Your library. This record replaces PDR 047 to order the list a practice's decks are chosen from by mastery, and restates the rest unchanged.
+PDR 047 put what the user changed most recently first in every collection, said in particulars what counts as a change, and let only a collection with an explicit order of its own keep it. This record replaces PDR 047 to say what the order is for, and to let a collection keep another order where that serves the user better.
 
 ## Decision
 
-We will put first, in every collection the user meets, whether a list, a group, a filter or a picker, what the user changed most recently, from the moment the change is saved, wherever the user made it. The order holds from one visit to the next.
+We will put first, in every collection the user meets, what the user worked on most recently, wherever they did the work, so what they just made or fixed is at the top wherever they look. The order holds from one visit to the next.
 
-A card changes when the user adds or edits it. A deck changes when the user adds or edits it, and when they add, edit or delete one of its cards.
+For a deck or a card, that is the user's most recent change to it, and a change to a deck's cards counts as a change to the deck. Practicing changes no deck or card.
 
-Practicing changes no deck or card.
-
-We will make a run as recent as the last thing the user did in it: starting it, rating a card in it, or ending it, and list runs by it, newest first.
-
-We will list practices by the last thing the user did in any of their runs, newest first, and a practice never run by when it was made. Renaming a practice or changing its decks moves it nowhere.
+For a run, it is the last thing the user did in the run. For a practice, it is the last thing the user did in any of its runs, and when it was made if it was never run. Changing the practice itself moves it nowhere.
 
 A change that reaches many items at once moves none of them.
 
-We will order one collection otherwise: the list a practice's decks are chosen from, by mastery, the least ready deck first. Decks equal in mastery keep the usual order among themselves, and a deck with no mastery comes last. Every other list a deck is picked from keeps the usual order.
-
-A collection with an explicit order of its own keeps that order.
+A collection may keep another order where that order serves what the user does there better.
 
 ## Alternatives considered
 
@@ -114,18 +108,6 @@ Rejected because the practice the user runs daily would sink below every practic
 
 Rejected because changing a practice's decks would move it, and running it daily would not.
 
-### The list a practice's decks are chosen from in the usual order, with the circles alone
-
-Rejected because the user finds the emptiest circle by eye down a long list.
-
-### That list with the most ready deck first
-
-Rejected because the top would be the decks that least need a practice.
-
-### Every list a deck is picked from ordered by mastery
-
-Rejected because on New card a deck just made would come last.
-
 ### Your library in sections by letter
 
 Rejected because a deck just made lands wherever its letter stands, and a library of a few decks reads as mostly headings.
@@ -134,13 +116,16 @@ Rejected because a deck just made lands wherever its letter stands, and a librar
 
 Rejected because the top of Your library would hold one more control before the first deck, and a deck is found by its name through the search.
 
+### No collection in another order
+
+Rejected because a user who set a collection's order themselves, or who chooses from it for a purpose, would find it in an order that does not serve them.
+
 ## Consequences
 
 **Positive**
 
 - The user who adds or edits several things in a row sees each one land at the top, right under the add button, without scrolling.
-- The user meets one order for decks and cards in every collection but one, and finds the deck they just added cards to or fixed first in Your library, in every filter, and in every picker but the list a practice's decks are chosen from.
-- The user choosing decks for a practice meets first the decks they are least ready in.
+- The user meets one order for decks and cards, and finds the deck they just added cards to or fixed first in Your library and in every filter and picker ordered the same way.
 - The user finds what they just changed among the first rows of a picker in the usual order, without typing.
 - The user finds a collection in the same order from one visit to the next.
 - The user finds the practice they last worked in at the top of their practices.
@@ -150,7 +135,7 @@ Rejected because the top of Your library would hold one more control before the 
 
 - The user sees a deck's cards reorder whenever one of them is fixed.
 - The user who looks for a thing by its name in a filter or a picker finds it by when it was last changed, not alphabetically, until they type.
-- The user finds the list a practice's decks are chosen from in a different order from Your library's, one that moves as they practice.
+- The user meets some collections in another order, and learns each of those apart.
 
 **Neutral**
 

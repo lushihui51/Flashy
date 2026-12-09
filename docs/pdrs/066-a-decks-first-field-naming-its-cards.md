@@ -1,4 +1,4 @@
-# PDR 066: A text first field naming a deck's cards
+# PDR 066: A deck's first field naming its cards
 
 ## Status
 
@@ -18,15 +18,15 @@ PDR 034 gives a deck's form the deck's fields, so the deck's form is the one pla
 
 PDR 065 gives every field one type, text, image or audio. An image or a sound cannot be read as a name in a list, and cards named by one would read alike there.
 
-PDR 006 named a card by the value of its deck's first field, whatever that field held. This record replaces PDR 006 to keep a deck's first field a text field, and restates the rest unchanged.
+PDR 006 named a card by the value of its deck's first field, whatever that field held, and said in particulars how the deck's form marks that field and changes it. This record replaces PDR 006 to hold the first field to a value that can be read as a name, and restates the rest without its particulars.
 
 ## Decision
 
-We will name a card, wherever it is shown compactly, by the value of its deck's first field, the deck's primary field.
+We will name a card, wherever it is shown compactly, by the value of its deck's first field, the deck's primary field, so one card reads under one name everywhere.
 
-We will let only a text field be a deck's first field: the deck's form offers text alone as the first field's type, and no move or removal on it brings a field of another type to the top.
+A deck's first field is always one whose value can be read as a name.
 
-We will mark the primary field on the deck's form with a line saying what it does, and the user changes it by moving another text field to the top. The form offers no other way to choose it.
+We will tell the user on the deck's form which field names its cards, and they change it by changing which field comes first. The form offers no other way to choose it.
 
 We will show a card whose primary field is blank under a stand-in label that says so.
 
@@ -44,26 +44,26 @@ Rejected because it adds a choice to every deck for what the order already says.
 
 Rejected because a card's label can then change between its own attempts.
 
-### A card named by its first text field, wherever that field stands
+### A card named by the first of its fields that can be read as a name, wherever that field stands
 
 Rejected because the naming field would no longer simply be the first.
 
-### A first field of any type
+### A first field holding any value
 
-Rejected because the cards of a deck led by an image or audio would read alike in a list.
+Rejected because cards named by a value that cannot be read as a name would read alike in a list.
 
 ## Consequences
 
 **Positive**
 
-- The user learns on the deck's form which field names a card everywhere, and moves a text field to the top to change it.
+- The user learns on the deck's form which field names a card everywhere, and changes which field comes first to change it.
 - The user sees one card under one label in every list and summary, whatever a run asked of it.
-- The user reads every card's name in words wherever cards are listed.
+- The user reads every card's name wherever cards are listed.
 
 **Negative**
 
 - The user whose telling content is not in the first field sees a less useful label until they reorder.
-- The user cannot lead a card with an image or audio.
+- The user cannot lead a card with a field whose value does not read as a name.
 
 **Neutral**
 

@@ -1,4 +1,4 @@
-# PDR 093: An example library for guests, in each language
+# PDR 093: An example library for guests to look through
 
 ## Status
 
@@ -32,31 +32,27 @@ PDR 085 has Home show a user who has not started a run the steps to a first prac
 
 PDR 031 says in one banner at the top of every page when the connection is lost.
 
-PDR 087 gives yellow to the one main action a screen is for and to "Log in", and ink to what is said.
+PDR 087 gives yellow to the one main action a screen is for, and ink to what is said. "Log in" is yellow too.
 
-"Log in" sits in the top bar of every page, directly beneath any banner, so a guest logs in from whatever page they are on. An account holds only what its user made, and PDR 031 answers the address of a thing the user does not have with a sentence saying it was not found.
+A guest is told that what they see is an example in a banner in ink across the top of every page. "Log in" sits in the top bar of every page, directly beneath any banner, so a guest logs in from whatever page they are on. An account holds only what its user made, and PDR 031 answers the address of a thing the user does not have with a sentence saying it was not found.
 
 PDR 059 gives Flashy a page that says what it is, which no one meets before the app.
 
 PDR 091 writes every word a screen shows in each language Flashy has, and PDR 092 shows a guest Flashy in the language their browser asks for or the one they chose. The example library's decks and cards are content, as a user's are, and were written in English.
 
-An example library whose cards needed no one language could not show cards with many written fields.
-
-PDR 060 showed every guest one example library, the same for all, written in English. This record replaces PDR 060 to write the example library in each language Flashy has, and restates the rest unchanged.
+PDR 060 showed every guest one example library, the same for all, and said in particulars what fills it and how a guest is told. This record replaces PDR 060 to say what the example library is for, so that it can be made in more than one language, and restates the rest without its particulars.
 
 ## Decision
 
 We will let anyone who opens the app make an account and use it. No invitation is needed.
 
-We will show a visitor who is not logged in, a guest, one example library, to look through with no account. It is written in each language Flashy has, a guest sees it in the language Flashy is showing them, and it is the same for every guest who reads it in one language. A guest lands on the address they opened, and every page shows the example library as it shows a user their own.
+We will show a visitor who is not logged in, a guest, an example library to look through with no account. It is made in advance and is no guest's own, and every page shows it to a guest as it shows a user their own library. A guest lands on the address they opened.
 
-We will fill the example library with what a user who has practiced for a while has: decks with their cards, practices of those decks, completed runs, and runs left partway, so that every page of the app has something to show. Home lists the example library's runs, and a guest never sees the steps to a first practice.
+We will fill the example library with what a user who has practiced for a while has, so that every page of the app has something to show.
 
-We will let a guest change nothing. Whatever would make, change or delete something, or rate a card, tells them to log in instead.
+We will let a guest change nothing. Whatever would change the example library, or rate a card, tells them to log in instead.
 
-We will tell a guest on every page, in a banner in ink across the top, that what they see is an example and that logging in opens all of Flashy.
-
-We will keep "Log in" in the top bar for a guest who wants an account.
+We will tell a guest on every page that what they see is an example and that logging in opens all of Flashy, and keep the way to log in on every page.
 
 We will land a guest who logs in on Home, in their account, whatever page they were on, and a user who logs out on Home, in the example library.
 
@@ -106,31 +102,11 @@ Rejected because the guest would learn nothing of practices, runs or mastery.
 
 Rejected because they count what the user has made, and the example library holds all of it.
 
-### One example library in English for every guest
-
-Rejected because a guest who reads only another language would see cards they cannot read around buttons they can.
-
-### One example library whose cards need no one language
-
-Rejected because it cannot show cards with many written fields.
-
 ### Telling the guest nothing
 
 Rejected because they find decks and runs they never made, with nothing saying whose they are.
 
-### A quiet grey line in place of the banner
-
-Rejected because it is easy to miss.
-
-### A yellow banner
-
-Rejected because a page with a main action of its own would then show three yellow things.
-
-### A button to log in inside the banner
-
-Rejected because "Log in" already sits directly under it.
-
-### A banner saying only that it is an example
+### Telling the guest only that it is an example
 
 Rejected because a guest who presses nothing would never be told what logging in gives.
 
@@ -150,14 +126,13 @@ Rejected because the landing would then differ by the page the guest was on.
 - The user who is not logged in sees a filled app the moment the page opens, with nothing to read or press first.
 - The user who is not logged in finds something to look at on every kind of page the app has, and reaches a card in a run in one press from Home.
 - The user who is not logged in reads on every page that what they see is an example, and how to get past it.
-- The user who is not logged in reads the example library in the language Flashy is showing them.
 - The user who is not logged in makes nothing, so nothing of theirs can be lost.
 
 **Negative**
 
 - The user makes no deck and practices no card before they have an account.
 - The user who makes an account goes from a filled app to an empty one.
-- The user who is not logged in gives up the top of every page to the banner.
+- The user who is not logged in gives up part of every page to being told it is an example.
 - The user who opened an address of their own while logged out opens it again after logging in.
 
 **Neutral**
