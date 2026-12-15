@@ -14,7 +14,9 @@ With an approval, connecting starts in the assistant, from the service's address
 
 Left as the sign-in service makes it, that window lists the user's email address, staying logged in and their basic profile, and says nothing of decks and cards.
 
-The sign-in service shows one more line in that window, in words Flashy's owner writes. The line cannot follow the assistant being approved: the sign-in service knows nothing of the step an assistant holds.
+The sign-in service shows one more line in that window, in words Flashy's owner writes. The line is written once, ahead of any approval, and says the same whichever assistant is approved.
+
+PDR 092 shows a person Flashy in the language their browser asks for or the one they chose, and PDR 091 writes the words of Flashy's own screens in each language Flashy has. The approval window is not one of those screens, and a user who reads Flashy in another language may not read a line in English.
 
 A key is a secret, and whoever holds it reaches the library it opens.
 
@@ -30,7 +32,7 @@ PDR 094 puts everything a person sets up in Flashy on its Settings page, which a
 
 We will have a user connect an AI assistant by approving it, and in no other way: Flashy gives out no key. The user starts in the assistant and gives it Flashy's address, and the assistant opens a window where they log in to Flashy, if they are not logged in, and approve it. An approved assistant is connected from then on.
 
-We will tell the user in that window, before they approve, what the approval opens: that the assistant reaches their decks and cards, how far a newly connected one goes, and where they change that. What it says holds whether the assistant is new or already connected.
+We will tell the user in that window, before they approve and in the language they read Flashy in, what the approval opens: that the assistant reaches their decks and cards, how far a newly connected one goes, and where they change that. What it says holds whether the assistant is new or already connected.
 
 We will show the user, in Flashy, how to connect an assistant.
 
@@ -58,6 +60,10 @@ Rejected because it is untrue when a user approves again an assistant whose step
 
 Rejected because it tells a user at a first approval that the assistant may delete, which it cannot until they raise its step.
 
+### The line in English for every user
+
+Rejected because a user reading Flashy in another language may approve without understanding what the assistant can reach.
+
 ### A new entry among the user's assistants for every approval
 
 Rejected because only the day each was connected would tell two entries of one name apart, and one its assistant no longer uses would stay until the user worked out which to disconnect.
@@ -73,6 +79,7 @@ Rejected because a step the user set would be undone by something done outside F
 - The user connects every assistant the same way, and copies nothing secret.
 - The user finds in Flashy how to connect an assistant.
 - The user reads in the window, before approving, that the assistant reaches their decks and cards, how far a new one goes and where they change that.
+- The user who reads Flashy in another language reads in that language what the approval opens.
 - The user never meets one assistant twice among their connected assistants, and a step they set stays as they set it however often they approve.
 
 **Negative**

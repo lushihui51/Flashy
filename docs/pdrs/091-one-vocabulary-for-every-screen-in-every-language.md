@@ -26,7 +26,7 @@ PDR 001 kept one reference for the app's words and wrote them in American Englis
 
 ## Decision
 
-We will keep one reference, docs/vocabulary.md, that gives the word for each concept the app shows and for each act on it, and says how words are joined when a screen names a thing by the places it belongs to. We will use those words wherever the user meets the concept or the act named. Only words the reference gives appear on a screen; a name from the code never does. We will write every word a screen shows in each language Flashy has, and its English in American English.
+We will keep one reference, docs/vocabulary.md, that gives the word for each concept the app shows and for each act on it, and says how words are joined when a screen names a thing by the places it belongs to. We will use those words wherever the user meets the concept or the act named. Only words the reference gives appear on a screen of Flashy's own; a name from the code never does. We will write every word such a screen shows in each language Flashy has, and its English in American English.
 
 We will let a language's words reach users only once a person who reads that language has read them on the screens.
 
