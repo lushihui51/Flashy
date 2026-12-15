@@ -162,7 +162,7 @@ Guidance: each occasion can be a function that takes the client and the proofs i
 
 **Status**
 
-- [ ]
+- [x]
 
 **Goal**
 
@@ -241,7 +241,15 @@ class AssistantToken(AppModel, TimestampMixin, table=True):
 
 **Debrief**
 
-None.
+- On a `pg_dump` copy of the dev database, `uv run alembic upgrade head`, `uv run alembic downgrade -1` and `uv run alembic upgrade head` each exited 0, and `uv run alembic check` then printed `No new upgrade operations detected.` The copy is dropped.
+- The dev database is at `ac82bf471681 (head)`, and the count of `last_unnamed_assistant_number <> 0` there is 0, over 7 users.
+- `uv run pytest tests/api_tests/test_assistant_tables.py tests/api_tests/test_account.py -q` prints `30 passed`. `test_deletes_every_row_of_the_user_and_the_user_at_clerk` is among them, with `assistant` and `assistant_token` in its counts, and no code of the deletion changed.
+- `test_assistant_tables.py` holds every case its line names, the refusals each matched by the constraint's name, and two more: an assistant starts on `make`, and two users can hold the same name and number.
+- `npm run gen:api` left `frontend/src/api/types.ts` unchanged, since no route uses these models yet.
+- The full `uv run pytest` prints `494 passed` and the one failure T1's Debrief names, `test_every_cited_record_is_active`, which cycle 068 settles.
+- No departure from guidance; the Details hold none.
+- For T3: `step` is a String column, so a row read from the database holds a plain `str`, which has no `includes`. `AssistantStep(assistant.step)` gives the step back, and the column's comment says so.
+- The ERD was checked by calculation, not seen drawn: no table overlaps another, and no line of the two tables crosses one. `app_user` is wider there, to fit the new column's name, and its line to `review_log` moved right with it. To read: the diagram, opened in draw.io.
 
 ### T3 — A proof admitted as its user's assistant
 

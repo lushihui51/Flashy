@@ -1,4 +1,6 @@
 from app.models.app_user import AppUser
+from app.models.assistant import Assistant, AssistantStep
+from app.models.assistant_token import AssistantToken
 from app.models.card import Card, CardCreate, CardRead, CardUpdate
 from app.models.card_field_value import CardFieldValue
 from app.models.deck import Deck, DeckRead, DeckSummary
@@ -32,6 +34,9 @@ from app.models.run_counted_card import RunCountedCard
 
 __all__ = [
     "AppUser",
+    "Assistant",
+    "AssistantStep",
+    "AssistantToken",
     "Card",
     "CardBatchCreate",
     "CardBatchOps",

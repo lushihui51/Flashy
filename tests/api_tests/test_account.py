@@ -12,6 +12,8 @@ from app.clerk_users import (
 )
 from app.config import settings
 from app.models.app_user import AppUser
+from app.models.assistant import Assistant
+from app.models.assistant_token import AssistantToken
 from app.models.card import Card
 from app.models.card_field_value import CardFieldValue
 from app.models.deck import Deck
@@ -49,9 +51,10 @@ def _make_deck(client, name: str) -> dict:
 
 
 @pytest.fixture
-def library(client, act_as, existing_user, other_user):
-    """existing_user's deck, practice, run and one rated card, beside another user's deck
-    with its cards; requests then go as existing_user."""
+def library(db, client, act_as, existing_user, other_user):
+    """existing_user's deck, practice, run and one rated card, and a connected assistant with
+    its kept proof and a proof with no assistant, beside another user's deck with its cards;
+    requests then go as existing_user."""
     act_as(other_user)
     other_deck = _make_deck(client, "Theirs")
     act_as(existing_user)
@@ -68,6 +71,19 @@ def library(client, act_as, existing_user, other_user):
         json={"ratings": {deck["fields"]["back"]: 4}},
     )
     assert rated.status_code == 200, rated.text
+    assistant = Assistant(user_id=existing_user.id, name="Claude")
+    db.add(assistant)
+    db.flush()
+    for token, assistant_id in (("oat_kept", assistant.id), ("oat_disconnected", None)):
+        db.add(
+            AssistantToken(
+                user_id=existing_user.id,
+                client_id="client_abc",
+                token=token,
+                assistant_id=assistant_id,
+            )
+        )
+    db.commit()
     return {
         "deck_id": uuid.UUID(deck["id"]),
         "practice_id": uuid.UUID(run["practice_id"]),
@@ -89,6 +105,8 @@ def _row_counts(db, user_id: uuid.UUID, library: dict) -> dict[str, int]:
 
     return {
         "app_user": count(AppUser, AppUser.id == user_id),
+        "assistant": count(Assistant, Assistant.user_id == user_id),
+        "assistant_token": count(AssistantToken, AssistantToken.user_id == user_id),
         "deck": count(Deck, col(Deck.id).in_(deck_ids)),
         "field_def": count(FieldDef, col(FieldDef.deck_id).in_(deck_ids)),
         "card": count(Card, col(Card.deck_id).in_(deck_ids)),
