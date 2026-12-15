@@ -66,3 +66,9 @@ Canvas: https://claude.ai/artifact/CJDbXi5JJJBK5LpXY2tg19
 - B71. Does Flashy encrypt the assistants' tokens it keeps in its database?
   - Reason: ADR 149 keeps every token of a connected assistant, so that "Disconnect" can hand it back to Clerk. Whoever reads the database can open a user's library with a token that is still good, for up to a day. Clerk needs the token itself to end an approval, so Flashy cannot keep only a hash of it. An encryption key would be one more of the Railway service's variables, and whoever can open the Railway project can read those and the database's password alike (ADR 137).
   - Owner: /code-decide
+- B72. Does a token over a day old still end its approval at Clerk?
+  - Reason: ADR 149 has Flashy hand a disconnected assistant's kept tokens back to Clerk, and an assistant idle for over a day leaves only tokens past their expiry. A token three refreshes old ends its approval, and one past its expiry is untried. If it ends nothing, such an assistant stays refused when its user approves it again.
+  - Owner: /code-decide
+- B73. Which answer of Clerk's to a kept token handed back says that its approval is ended, once another token of the same approval has already ended it?
+  - Reason: An assistant used on more than one day leaves several tokens of one approval, and the first handed back ends it. No record says what Clerk answers to the next. Flashy counts a token as ended only when Clerk answers with success, so if Clerk answers anything else, the user can never connect that assistant again. Counting a 404 as an ending would let an approval that still lives connect itself again when Clerk has forgotten its expired token. `app/scripts/clerk_approvals.py` shows the answer.
+  - Owner: /code-decide
