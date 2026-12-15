@@ -10,7 +10,7 @@ Outcome: A person finds in Settings how to connect an AI assistant, and a guest 
 
 Scope: The cycle covers the button "Connect an assistant" on Settings and the sheet it opens, with Flashy's address, "Copy", the two steps and the links to Claude's and ChatGPT's own help pages; the sheet closing by itself when an assistant connects; the guard every control asks before it does what only a user can, under the name `useUserGuard`; the sheet greyed for a guest; the dimmed screen opening over a sheet; and the vocabulary's row for telling a guest to log in. It leaves out the server an assistant is given the address of, which cycle 065 builds, the list of assistants, which cycle 066 builds, and which of an assistant's plans can add a service, of which Flashy says nothing.
 
-Judgement: On the dev servers, at 390 by 844 and at 1440 by 900, logged in with an account that has no assistant connected, the engineer opens Settings and finds "Connect an assistant" beneath "Let an AI assistant build decks with you.", as drawing 63's first screen draws it. They press it, read the sheet as drawings 63 and 64 draw it, press "Copy", see "Copied ✓" for a moment, and paste the address into Claude Code. Each link opens the maker's own help page on adding a service by its address, in a tab of its own. They approve, ask Claude Code for their decks, and come back to Flashy: within five seconds of that first request the sheet has closed and Settings lists the assistant. Logged out, the sheet opens greyed; a press on anything in it dims the screen but for the banner and "Log in", one press anywhere brings the sheet back as it was, and "Log in" there opens the log-in dialog with the sheet gone.
+Judgement: On the dev servers, at 390 by 844 and at 1440 by 900, logged in with an account that has no assistant connected, the engineer opens Settings and finds "Connect an assistant" beneath "Let an AI assistant build decks with you.", as drawing 63's first screen draws it. They press it, read the sheet as drawings 63 and 64 draw it, press "Copy", see "Copied ✓" for a moment, and paste the address into Claude Code. Each link opens the maker's own help page on adding a service by its address, in a tab of its own. They approve, ask Claude Code for their decks, and come back to Flashy: within five seconds of that first request the sheet has closed and Settings lists the assistant. Logged out, the sheet opens greyed; a press on the address, "Copy", "Claude" or "ChatGPT" dims the screen but for the banner and "Log in", one press anywhere brings the sheet back as it was, and "Log in" there opens the log-in dialog with the sheet gone.
 
 ## Records
 
@@ -132,7 +132,7 @@ None.
 
 **Details**
 
-- The Where column of the vocabulary's row "Connecting an AI assistant" must read `the sheet "Connect an assistant" opens, over Settings` in place of `Not shown yet`, and its Code column must gain `` `ConnectSheet` ``.
+- The Where column of the vocabulary's row "Connecting an AI assistant" must read `the sheet "Connect an assistant" opens, over Settings` in place of `Not shown yet`, and its Code column must gain `` `ConnectSheet` ``. The words of the button on Settings stand in the row "A connected AI assistant" already, and that row stays. A guest's greyed sheet changes neither row.
 - Drawings 63 and 64 are a constraint: 63's first and fourth screens for the button's place and look, with no assistant and with one; its second and third screens and 64 for the sheet.
 - "Connect an assistant" must be a full-width white block with a "+" before its words, beneath the list, and must stand there whether the list is empty, full, loading or failed to load (PDR 099). With no assistant, nothing may stand between it and "Let an AI assistant build decks with you.".
 - The sheet must be a `BottomSheet`, and a press on the button must open it:
@@ -148,7 +148,7 @@ type ConnectSheetProps = {
 export default function ConnectSheet(props: ConnectSheetProps): ReactNode;
 ```
 
-- The sheet must hold, in order: its heading "Connect an assistant"; the address in a pale box that cannot be changed, beside a yellow "Copy"; the numbered steps "In the AI assistant of your choice, add Flashy with this address." and "Log in to Flashy and approve."; and "Where to add it:", followed by "Claude" then "ChatGPT", each a white block with an arrow pointing up and right.
+- The sheet must hold, in order: its heading "Connect an assistant"; the address in a pale box that cannot be changed, beside a yellow "Copy"; the numbered steps "In the AI assistant of your choice, add Flashy with this address." and "Log in to Flashy and approve."; and "Where to add it:", followed on the same line by "Claude" then "ChatGPT", each a white pill with an arrow pointing up and right, as drawings 63 and 64 draw them.
 - The address must come from `GET /api/assistants` and from nowhere else. Until it has loaded, its box must be empty and a press on "Copy" must do nothing.
 - A press on "Copy" must copy the address, and the button must read "Copied ✓" for as long as `DeckEditor` shows "Saved ✓", then "Copy" again. Where the browser refuses the copy or has no clipboard to give, the button must keep reading "Copy" and the address must be selected in its box, so the user can copy it by hand.
 - "Claude" must open `https://support.claude.com/en/articles/11175166` and "ChatGPT" `https://help.openai.com/en/articles/12584461`, each in a new tab with `rel="noreferrer"`, with the sheet left open beneath. The two must stand in one list in `ConnectSheet.tsx`. The builder must open both: where one does not lead to that maker's own page on adding a service by its address, the builder must take the maker's page that does and name it in the Debrief.
@@ -158,7 +158,7 @@ export default function ConnectSheet(props: ConnectSheetProps): ReactNode;
 **Out of scope**
 
 - The sheet greyed for a guest: T3. Until then a guest's sheet works as a user's.
-- The language in drawings 63 and 64: a later cycle.
+- The choice of language in drawings 63 and 64: a later cycle; the page around the button and behind the sheet stays as cycle 066 leaves it.
 - The dimming behind the sheet as drawings 63 and 64 shade it: never; `BottomSheet`'s own stands.
 - Which plans can add a service, or the menus of an assistant, on the sheet: never.
 - Any assistant named but Claude and ChatGPT: never here.
@@ -182,7 +182,7 @@ None.
 
 **Goal**
 
-A guest opens the sheet greyed, a press on anything in it dims the screen over it, and one press or Escape brings the sheet back as it was.
+A guest opens the sheet greyed, a press on any greyed control in it dims the screen over it, and one press or Escape brings the sheet back as it was.
 
 **Dependencies**
 
@@ -203,7 +203,7 @@ A guest opens the sheet greyed, a press on anything in it dims the screen over i
 
 **Details**
 
-- Opening the sheet must not be guarded: it only shows something (ADR 151). For a guest the sheet must hold the same words in the same places, with the address, "Copy" and both links greyed, none of them `disabled`: the address `readOnly` with its words in `--color-aside`, and "Copy", "Claude" and "ChatGPT" each a `ReadOnlyButton`, the last two therefore buttons with no address to open. A press on any of the four, by pointer or by Enter or Space, and a press on anything else `ConnectSheet` puts in the sheet, its heading, its steps and "Where to add it:" included, must dim the screen through `useUserGuard`, copy nothing and open no page.
+- Opening the sheet must not be guarded: it only shows something (ADR 151). For a guest the sheet must hold the same words in the same places, with the address, "Copy" and both links greyed, none of them `disabled`: the address `readOnly` with its words in `--color-aside`, and "Copy", "Claude" and "ChatGPT" each a `ReadOnlyButton`, the last two therefore buttons with no address to open. A press on any of the four, by pointer or by Enter or Space, must dim the screen through `useUserGuard`, copy nothing and open no page. A press on the sheet's words must do nothing, as on a guest's form.
 - While the screen is dimmed over a sheet, the dimming must cover the sheet and the page alike, with the guest's banner and "Log in" alone lit, and a press on the dimming must reach nothing beneath it, the sheet's own controls included.
 - While the screen is dimmed, every `BottomSheet` must ignore a press outside it and Escape (ADR 151). One press anywhere but on "Log in", or one Escape, must close the dimmed screen alone and leave the sheet open as it was; the next one must close the sheet as it does today.
 - A press on "Log in" on the dimmed screen must close the dimmed screen and the sheet and open Clerk's dialog, with the one press, and Clerk's dialog must take typing.
@@ -215,14 +215,14 @@ Guidance: a modal Radix dialog sets `pointer-events: none` on `body` while it is
 **Out of scope**
 
 - The sheet working for a guest, or the dimming at the press that opens it: never.
-- A press on the handle `BottomSheet` draws, or on its padding: it does nothing, as today.
+- A press on the handle `BottomSheet` draws, or on its padding, dimming the screen: never; it does nothing, as today.
 - A sentence on the greyed sheet: never; PDR 098 gives none.
 - A Radix dialog that is no `BottomSheet` under the dimmed screen: never here; ADR 151 accepts it.
 - Reading the list every five seconds for a guest: it stands, as a user's does.
 
 **Done when**
 
-- In `frontend/src/components/settings/ConnectSheet.test.tsx`, a case passes that asserts for a guest that each of the four is greyed and not `disabled`, and that a press on each, Enter on each and a press on the first step dim the screen, write nothing to the clipboard and open nothing.
+- In `frontend/src/components/settings/ConnectSheet.test.tsx`, a case passes that asserts for a guest that each of the four is greyed and not `disabled`, and that a press on each and Enter on each dim the screen, write nothing to the clipboard and open nothing, and that a press on the first step dims nothing.
 - In `frontend/src/components/ui/BottomSheet.test.tsx`, cases pass that assert: while dimmed, a pointerdown outside and Escape leave the sheet open; a press by touch that begins while dimmed leaves it open at its click; and while not dimmed each closes it.
 - `grep -c "ADR 134" frontend/src/components/shell/GuestScrim.tsx` prints `0`.
 - In headless Chromium against localhost:5173, as a guest, at 390 by 844 and at 1440 by 900: Settings' button opens the sheet greyed; a press on "Copy" dims the window, and `document.elementFromPoint` is the banner at its centre, "Log in" at its centre, and the scrim at the centres of "Copy" and of the sheet's heading; a press on the scrim over "Claude" closes the scrim, opens no tab and leaves the sheet; Escape after a second press on "Copy" does the same; Escape once more closes the sheet; and, with the screen dimmed over the sheet again, a press on "Log in" leaves no scrim and no sheet, and Clerk's dialog takes typed letters in its email box. No `/api` request with a method other than `GET` is sent. The builder saves a screenshot of the greyed sheet and of the screen dimmed over it at 390 by 844 and names their paths in the Debrief, which says that a press by touch is unchecked in a browser.
