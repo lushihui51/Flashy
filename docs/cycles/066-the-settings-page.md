@@ -1,6 +1,6 @@
 # 066 — The Settings page
 
-Waits for: 065, its `Assistant`, `AssistantStep` and `AssistantToken`, its `admit`, `require_step` and `StepTooLow`, its `read_proof`, `read_client` and `end_approval`, its server at `/mcp` with the tools `list_decks` and `make_deck`, its `settings.assistants_url`, and `app/main.py`, `app/services/assistant.py`, `app/database_ops/assistant.py`, `app/database_ops/assistant_token.py`, `app/models/assistant_payloads.py`, `tests/conftest.py`, `tests/api_tests/test_assistant_admission.py` and `docs/vocabulary.md`, which it shares.
+Waits for: 065, its `Assistant`, `AssistantStep` and `AssistantToken`, its `admit`, `require_step` and `StepTooLow`, its `read_proof`, `read_client` and `end_approval`, its server at `/mcp` with the tools `list_decks` and `make_deck`, its `settings.assistants_url`, and `app/main.py`, `app/services/assistant.py`, `app/database_ops/assistant.py`, `app/database_ops/assistant_token.py`, `app/models/assistant_payloads.py`, `tests/conftest.py`, `tests/api_tests/test_assistant_admission.py`, `tests/api_tests/test_assistants_server.py` and `docs/vocabulary.md`, which it shares.
 
 Canvas: https://claude.ai/artifact/DLeabsscsF3opoKxNRUQ8m
 
@@ -331,6 +331,7 @@ None.
 - `tests/conftest.py`
 - `tests/api_tests/test_assistant_admission.py`
 - `tests/api_tests/test_assistant_routes.py`
+- `tests/api_tests/test_assistants_server.py`
 
 **Details**
 
@@ -345,7 +346,7 @@ def hand_back_proofs(db: Session, user_id: uuid.UUID, client_id: str) -> bool:
 - A proof is confirmed ended only when `end_approval` answers True. On any other answer, a 404 included, it must stay kept. Each deletion must be committed as it is confirmed, so a stop loses nothing already done. When `read_client` raises ClerkUnavailable, nothing is handed back and the answer is False.
 - `DELETE` must answer as soon as the row is gone, and hand the proofs back after the response is sent, in a session of its own, once for each client id the assistant's proofs bore. A failure there must change nothing the user sees.
 - Where `admit` finds a kept proof with no assistant, it must call `hand_back_proofs`, and answer None while any is left. Once none is, it must ask Clerk about the calling proof again, answer None if it is no longer good, and otherwise go on as with any other call.
-- The hand-back after a response must open its session on the test engine in tests, through the `client` fixture of `tests/conftest.py`. Every case of `test_assistant_routes.py` and `test_assistant_admission.py`, those T1 and cycle 065 wrote included, must have `read_client` and `end_approval` replaced, so that no test reaches Clerk.
+- The hand-back after a response must open its session on the test engine in tests, through the `client` fixture of `tests/conftest.py`. Every case of `test_assistant_routes.py`, `test_assistant_admission.py` and `test_assistants_server.py`, those T1 and cycle 065 wrote included, must have `read_client` and `end_approval` replaced, so that no test reaches Clerk. Where an earlier case asserts that a proof with no assistant stands, or refuses its call, the replaced `end_approval` must answer False, and the case's assertions must stay as they are.
 
 **Out of scope**
 
