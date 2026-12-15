@@ -4,7 +4,7 @@
 
 Outcome: A user connects an AI assistant by approving it, and the assistant reads their decks and cards and makes new ones, all counted as the user's own work.
 
-Scope: The cycle covers the setting `assistants_url`; every call Flashy makes to Clerk for an assistant, and the script that shows what Clerk does with approvals; the tables `assistant` and `assistant_token` and the column `app_user.last_unnamed_assistant_number`; the admission of a proof on every call, which keeps it and makes an assistant's row at a new approval; the server at `/mcp` and the document it publishes; its four tools `list_decks`, `read_deck`, `make_deck` and `make_cards`; and the vocabulary's rows for these. It takes as done by the owner, before T1 is built: `ASSISTANTS_URL=http://localhost:8000/mcp` in the repository root's `.env`; and, in Clerk's development instance, access tokens issued in the opaque format, the address a client names recorded in its proof, both ways a client registers switched on, the scope `decks` made with the description "Your decks and cards. A new assistant can read them and make new ones, and you change how far it goes in Flashy's Settings." and its "Advertised" switch off, and `decks` as the only scope a client may ask for and the only one given by default. It takes as done by the owner, before the docket's branch reaches `main`: the same settings in Clerk's production instance, and `ASSISTANTS_URL` among the Railway service's variables, the app's address followed by `/mcp`. It leaves out the Settings page, the moving of a step and the disconnecting of an assistant, which cycle 066 builds; the handing back to Clerk of a disconnected assistant's proofs and the connecting of one approved again, which a later cycle builds; the tools that change and delete, which cycle 067 builds; and the sheet that shows how to connect an assistant, which cycle 068 builds.
+Scope: The cycle covers the setting `assistants_url`; every call Flashy makes to Clerk for an assistant, and the script that shows what Clerk does with approvals; the tables `assistant` and `assistant_token` and the column `app_user.last_unnamed_assistant_number`; the admission of a proof on every call, which keeps it and makes an assistant's row at a new approval; the server at `/mcp` and the document it publishes; its four tools `list_decks`, `read_deck`, `make_deck` and `make_cards`; and the vocabulary's rows for these. It takes as done by the owner, before T1 is built: `ASSISTANTS_URL=http://localhost:8000/mcp` in the repository root's `.env`; and, in Clerk's development instance, access tokens issued in the opaque format, the address a client names recorded in its proof, both ways a client registers switched on, the scope `decks` made with the description "Your decks and cards. A new assistant can read them and make new ones, and you change how far it goes in Flashy's Settings." and its "Advertised" switch off, and `decks` as the only scope a client may ask for and the only one given by default. It takes as done by the owner, before the docket's branch reaches `main`: the same settings in Clerk's production instance, and `ASSISTANTS_URL` among the Railway service's variables, the app's address followed by `/mcp`. It leaves out the Settings page, the moving of a step and the disconnecting of an assistant, which cycle 066 builds; the handing back to Clerk of a disconnected assistant's proofs and the connecting of one approved again, which cycle 066 builds; the tools that change and delete, which cycle 067 builds; and the sheet that shows how to connect an assistant, which cycle 068 builds.
 
 Judgement: On the dev servers, the engineer adds `http://localhost:8000/mcp` to Claude Code on the machine the API runs on, opens the address it gives in a browser, logs in with an account of Clerk's development instance, reads in the window "Your decks and cards. A new assistant can read them and make new ones, and you change how far it goes in Flashy's Settings.", and approves; a browser on another machine ends at an address that does not load, which the engineer pastes back into Claude Code. They ask Claude Code for a new deck of two fields and five cards, and find it first in Your library with its five cards, reading as a deck made by hand does. They ask what decks they have, and the answer names them. `assistant` in the dev database holds one row for the account, with the name Claude Code gave and the step `make`, and `assistant_token` holds its proof. The engineer runs `uv run python -m app.scripts.clerk_approvals`, approves where it asks, and reads beside each occasion what Clerk answered and what Flashy relies on.
 
@@ -114,7 +114,7 @@ def end_approval(application_id: str, token: str) -> bool:
   2. `read_proof` lists a proof's scopes, user and client, and holds `settings.assistants_url` among its addresses.
   3. A client that asks for no scope is given `decks`.
   4. A client that asks for `decks` by name is given `decks`.
-  5. A client that asks for `decks` and `email` is refused before any window shows.
+  5. A client that asks for `decks` and `email` is refused before any window shows: the script sends the authorize request itself, following no redirect, and counts as a refusal a 4xx, or a redirect to the client's own redirect address that carries `error`.
   6. A user who unticks the line gets a proof without `decks`.
   7. A refresh ends the previous proof at once.
   8. A proof three refreshes old, handed back, ends its approval, and Clerk then refuses that approval's refresh token.
@@ -123,7 +123,7 @@ def end_approval(application_id: str, token: str) -> bool:
   11. A token Clerk does not know, handed back as `end_approval` hands one, is answered with 404.
   12. After an ending, the approval window shows again for the same client.
   13. A user deleted at Clerk has every approval ended: the proof is no longer confirmed and the refresh token is refused.
-- The script must register its own clients, by self-registration at the instance's `registration_endpoint`, and must delete every one before it exits, on a failure, on a closed stdin and on Ctrl-C alike.
+- The script must register its own clients, by self-registration at the instance's `registration_endpoint`, and must delete every one before it exits, on a failure, on a closed stdin and on Ctrl-C alike. A closed stdin must end the run at the approval that was waiting for it, with the occasions not reached printed as not run.
 - For each approval the script must print the address to open and read from stdin the address the browser ended at. It must never wait on a listener of its own, since the developer's browser can be on another machine. For occasions 6 and 12 it must say what to do or to look for in the window, and read the answer to 12 from stdin.
 - For occasion 13 the script must ask the developer to sign up in the approval window as a new user, made for the test, and to approve as that user; it must then print that user's Clerk id, from the proof, and email address, from `GET /users/{user_id}`, and delete the user only once the developer types that id back; anything else skips the occasion, which is then printed as not run and does not agree.
 - Given `--keep PATH`, the script must run only an approval that it leaves in place, write its client's application id, client id, proof and refresh token to `PATH`, a file readable by its owner alone, and leave that client registered. Given `--expired PATH`, it must refuse a file less than 25 hours old; otherwise it must hand the proof in it back, print what Clerk answered and whether the refresh token still works, then delete the client and the file. These two runs show what a proof past its expiry does, and Flashy relies on neither answer.
@@ -136,7 +136,7 @@ Guidance: each occasion can be a function that takes the client and the proofs i
 - A test in CI that calls Clerk: never; the script is run by hand.
 - A production instance: never; the script refuses its key.
 - A line in the approval window in another language than English: never here; Clerk holds one description for a scope, in one language.
-- Any use of these calls by the app: T3, and a later cycle for `end_approval`, which the script alone calls until then.
+- Any use of these calls by the app: T3, and cycle 066 for `end_approval`, which the script alone calls until then.
 - Encrypting a token: an unsettled decision.
 
 **Done when**
@@ -216,7 +216,7 @@ class AssistantToken(AppModel, TimestampMixin, table=True):
 - One migration must add both tables and the column, and its downgrade must remove them.
 - Account deletion must change no code: the two cascades from `app_user` take both tables' rows. `_row_counts` in `tests/api_tests/test_account.py` must count `assistant` and `assistant_token`, and the `library` fixture must give the user one of each, and one token with no assistant.
 - `docs/Flashy-ERD.drawio` must show both tables, their keys and the new column, as it shows the others.
-- `docs/vocabulary.md` must gain, directly below the row "The signed-in user" and above the two rows T1 adds, three App rows: Concept "A connected AI assistant"; User reads `"Let an AI assistant build decks with you."; the assistant's name, or "Unnamed assistant <number>" for one that gave none; "Connected <day>"; "Disconnect"; "Connect an assistant"`; Where `Not shown yet`; Code `` `assistant`; `Assistant`; `/api/assistants`; `unnamed_number`; `last_unnamed_assistant_number` ``. Concept "How far a connected AI assistant may go"; User reads `a track with one knob and four stops, "Read", "Make", "Change" and "Delete"; beneath it, by the knob's place, "Reads your decks and cards.", "Reads your decks and cards, and makes new ones.", "Reads, makes and changes your decks and cards." or "Reads, makes, changes and deletes your decks and cards."`; Where `Not shown yet`; Code `` `read`; `make`; `change`; `delete`; `step_too_low` ``. And Concept "A proof kept from a connected AI assistant"; User reads `—`; Where `—`; Code `` `assistant_token`; `AssistantToken` ``.
+- `docs/vocabulary.md` must gain, directly below the row "The signed-in user" and above the two rows T1 adds, three App rows: Concept "A connected AI assistant"; User reads `"Let an AI assistant build decks with you."; the assistant's name, or "Unnamed assistant <number>" for one that gave none; "Connected <day>"; "Disconnect"; "Connect an assistant"`; Where `Not shown yet`; Code `` `assistant`; `Assistant`; `unnamed_number`; `last_unnamed_assistant_number` ``. Concept "How far a connected AI assistant may go"; User reads `a track with one knob and four stops, "Read", "Make", "Change" and "Delete"; beneath it, by the knob's place, "Reads your decks and cards.", "Reads your decks and cards, and makes new ones.", "Reads, makes and changes your decks and cards." or "Reads, makes, changes and deletes your decks and cards."`; Where `Not shown yet`; Code `` `read`; `make`; `change`; `delete`; `step_too_low` ``. And Concept "A proof kept from a connected AI assistant"; User reads `—`; Where `—`; Code `` `assistant_token`; `AssistantToken` ``.
 
 **Out of scope**
 
@@ -322,7 +322,7 @@ Guidance: the race between two first calls can be answered as `get_current_app_u
 
 **Out of scope**
 
-- Handing a proof back to Clerk, and admitting again a user and client id whose kept proofs have no assistant: a later cycle.
+- Handing a proof back to Clerk, and admitting again a user and client id whose kept proofs have no assistant: cycle 066.
 - A lock or a cache that spares a request to Clerk: never; ADR 146 asks on every call.
 - The refusals' HTTP answers: T4.
 - The code's message shown to a user: never; an assistant words its own reply.
@@ -367,6 +367,7 @@ An approved assistant lists its user's decks and reads any one whole at `/mcp`, 
 - `app/assistants_server.py` (new)
 - `app/models/assistant_payloads.py` (new)
 - `app/refusals.py`
+- `app/frontend.py`
 - `app/main.py`
 - `README.md`
 - `tests/conftest.py`
@@ -395,7 +396,7 @@ async def assistants_lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Builds the assistants' server afresh and runs it for as long as the app runs."""
 ```
 
-- `app/main.py` must pass the lifespan to its `FastAPI` and call `add_assistants_server` before the frontend is added, whether or not a built frontend exists (ADR 144). The server must be built at every startup, and must keep no session between calls.
+- `app/main.py` must pass the lifespan to its `FastAPI` and call `add_assistants_server` before the frontend is added, whether or not a built frontend exists (ADR 144). In `app/frontend.py` only the comment on `FRONTEND_ROUTE_NAME` and the docstring of `add_frontend` change, which call the frontend's route the one outside `/api`. The server must be built at every startup, and must keep no session between calls.
 - The server must accept only the host of `settings.assistants_url`, its port included, and answer any other with 421, which may come after the proof check. Its document must name `settings.assistants_url` as the resource, `settings.clerk_fapi_url` as the one service that issues proofs, and `decks` as the one scope.
 - The server must answer 401 for a call with no proof, with a proof `admit` refuses, and with one issued for another address; and 403 for a proof that lacks `decks`. The `WWW-Authenticate` header of both must name the document's address in `resource_metadata` and carry `scope="decks"`.
 - The request to Clerk, every database read of the proof check and every tool must run off the event loop.
@@ -414,7 +415,40 @@ class ThingNotFound(LookupError):
 - Every refusal must reach the assistant as a tool error whose text ends in one JSON object. A StepTooLow gives `code` `step_too_low`, `needed` and `held`. A Refusal of any other code gives `code` and `message`. A ThingNotFound gives the same two keys whether the thing is another user's or does not exist: `message`, "Deck not found", "Card not found" or "Field not found", and `id`. Any other refused input, a ValueError with no code, gives `message`, the error's own text, and `index` as well for a CardValuesError; a DeckCreateValidationError gives its `message` alone. An error that is none of these is a crash, and nothing of it may reach the assistant; `require_step`'s LookupError is one, since that assistant's next call gets 401.
 - Each tool's description must say what it does, and end with the step it needs in the vocabulary's word, as `Needs the step "Read".`
 - `list_decks` must need `read`, and return each of the user's decks in the order of `db_read_deck_listings`, with its id, name, count of cards and fields' names. `read_deck` must need `read`, take a deck's id, and return its id and name, its fields in order, each with its id, name and type, and every card in the order of `db_read_cards_for_deck`, each with its id and a value for every field, keyed by the field's id, `""` where it has none. Neither may return a readiness, a mastery, a practice or a run, and neither may write anything.
-- The shapes the tools return must be models in `app/models/assistant_payloads.py`.
+- An assistant must see these two tools, and the shapes the tools return must be models in `app/models/assistant_payloads.py`:
+
+```python
+class DeckListed(AppModel):
+    id: uuid.UUID
+    name: str
+    card_count: int
+    field_names: list[str]
+
+
+class FieldShown(AppModel):
+    id: uuid.UUID
+    name: str
+    type: FieldType
+
+
+class CardShown(AppModel):
+    id: uuid.UUID
+    values: dict[uuid.UUID, str]
+
+
+class DeckShown(AppModel):
+    id: uuid.UUID
+    name: str
+    fields: list[FieldShown]
+
+
+class DeckWhole(DeckShown):
+    cards: list[CardShown]
+
+
+# list_decks() -> list[DeckListed]
+# read_deck(deck_id: uuid.UUID) -> DeckWhole
+```
 - `tests/api_tests/test_route_table.py` must hold the routes outside `/api` as one list of names and paths, the frontend's, `MCP_PATH`'s and `DOCUMENT_PATH`'s, and fail on any other (ADR 145). Its docstring must say what lets a route join the list: it gives out no user's data, or a test of its own shows that it refuses every caller it should. `test_the_guard_finds_each_kind_of_offending_route` must cover a route at `/mcp` under another name.
 - The `client` fixture of `tests/conftest.py` must have the server's sessions open on the test engine.
 - `README.md` must say, under "How it is built", that AI assistants a user connects reach their decks and cards through one MCP server in the API's process, which acts as that user; under "Running it locally", that an assistant is pointed at `http://localhost:8000/mcp`; and, under "How it is deployed", that the one service also serves the assistants' server.
@@ -506,11 +540,18 @@ def create_cards(
 - `_reject_unknown_keys` must leave `app/routers/api/card.py`, and `update_card` there must use `reject_unknown_fields`. `db_create_card` in `app/database_ops/card.py` must go if nothing calls it.
 - `make_deck` must need `make`, take a name and the fields' names in order, make the deck through `create_deck_atomic`, every field of the type `text`, the one type the deck form offers, and return the deck's id and name and its fields as `read_deck` returns them.
 - `make_cards` must need `make`, take a deck's id and the cards, each a value for each field keyed by the field's id, make them through `create_cards`, and return the new cards' ids in the order given. It must make all of them or none, and its error for a refused card must carry `index`.
+- An assistant must see the two as:
+
+```python
+# make_deck(name: str, fields: list[str]) -> DeckShown
+# make_cards(deck_id: uuid.UUID, cards: list[dict[uuid.UUID, str]]) -> list[uuid.UUID]
+```
+
 - `tests/api_tests/test_assistant_parity.py` must do each act once through its route as one user and once through its tool as another, over two libraries made alike, and compare everything the two acts left in every table that holds a user's library, with ids and instants replaced by which thing they belong to; it must compare as well whether the act moved the deck's `last_activity_at` and each card's. It must fail for a registered tool whose step is above `read` and that has no act in it.
 
 **Out of scope**
 
-- A field of the type image or audio: never here; the web app offers none.
+- A field of the type image or audio: a later cycle, the one that lets a user make and fill such a field in the web app.
 - A mark on what an assistant made, or a line telling the user of it: never; PDR 096 rejects it.
 - Adding a field to a deck that exists: cycle 067, on the step "Change".
 - A change to `create_deck_atomic` or to what a route answers: never here.
