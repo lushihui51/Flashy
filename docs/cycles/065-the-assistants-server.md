@@ -412,7 +412,7 @@ class ThingNotFound(LookupError):
     id: uuid.UUID
 ```
 
-- Every refusal must reach the assistant as a tool error whose text ends in one JSON object. A StepTooLow gives `code` `step_too_low`, `needed` and `held`. A Refusal of any other code gives `code` and `message`. A ThingNotFound gives the same two keys whether the thing is another user's or does not exist: `message`, "Deck not found", "Card not found" or "Field not found", and `id`. Any other refused input, a ValueError with no code, gives `message`, the error's own text, and `index` as well for a CardValuesError; a DeckCreateValidationError gives its `message` alone. An error that is none of these is a crash, and nothing of it may reach the assistant; `require_step`'s LookupError is one, since that assistant's next call gets 401.
+- Every refusal must reach the assistant as a tool error whose text ends in one JSON object. A StepTooLow gives `code` `step_too_low`, `needed` and `held`. A Refusal of any other code gives `code` and `message`. A ThingNotFound gives the same two keys whether the thing is another user's or does not exist: `message`, "Deck not found", "Card not found" or "Field not found", and `id`. Any other refused input, a ValueError with no code, gives `message` alone, the error's own text. An error that is none of these is a crash, and nothing of it may reach the assistant; `require_step`'s LookupError is one, since that assistant's next call gets 401.
 - Each tool's description must say what it does, and end with the step it needs in the vocabulary's word, as `Needs the step "Read".`
 - `list_decks` must need `read`, and return each of the user's decks in the order of `db_read_deck_listings`, with its id, name, count of cards and fields' names. `read_deck` must need `read`, take a deck's id, and return its id and name, its fields in order, each with its id, name and type, and every card in the order of `db_read_cards_for_deck`, each with its id and a value for every field, keyed by the field's id, `""` where it has none. Neither may return a readiness, a mastery, a practice or a run, and neither may write anything.
 - An assistant must see these two tools, and the shapes the tools return must be models in `app/models/assistant_payloads.py`:
@@ -539,7 +539,7 @@ def create_cards(
 
 - `_reject_unknown_keys` must leave `app/routers/api/card.py`, and `update_card` there must use `reject_unknown_fields`. `db_create_card` in `app/database_ops/card.py` must go if nothing calls it.
 - `make_deck` must need `make`, take a name and the fields' names in order, make the deck through `create_deck_atomic`, every field of the type `text`, the one type the deck form offers, and return the deck's id and name and its fields as `read_deck` returns them.
-- `make_cards` must need `make`, take a deck's id and the cards, each a value for each field keyed by the field's id, make them through `create_cards`, and return the new cards' ids in the order given. It must make all of them or none, and its error for a refused card must carry `index`.
+- `make_cards` must need `make`, take a deck's id and the cards, each a value for each field keyed by the field's id, make them through `create_cards`, and return the new cards' ids in the order given. It must make all of them or none, and its error for a refused card, a CardValuesError, must give `index` beside `message`, which the registering function must then do for every CardValuesError.
 - An assistant must see the two as:
 
 ```python
