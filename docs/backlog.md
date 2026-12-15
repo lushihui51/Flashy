@@ -63,3 +63,6 @@ Canvas: https://claude.ai/artifact/CJDbXi5JJJBK5LpXY2tg19
 - B70. Does Flashy show the approval page itself, so that a user reads what the approval opens in the language they read Flashy in?
   - Reason: PDR 097 tells the user in the approval window what the approval opens, in the language they read Flashy in, and states that the window is the sign-in service's own. That window shows the line in one language, English. The sign-in service also lets Flashy host the approval page at its own address, with the service's approve and deny part inside it and Flashy's words around it; that part would still list the line in English. Flashy shows its words in one language today.
   - Owner: /product-decide
+- B71. Does Flashy encrypt the assistants' tokens it keeps in its database?
+  - Reason: ADR 149 keeps every token of a connected assistant, so that "Disconnect" can hand it back to Clerk. Whoever reads the database can open a user's library with a token that is still good, for up to a day. Clerk needs the token itself to end an approval, so Flashy cannot keep only a hash of it. An encryption key would be one more of the Railway service's variables, and whoever can open the Railway project can read those and the database's password alike (ADR 137).
+  - Owner: /code-decide
