@@ -3,18 +3,16 @@ from typing import Annotated
 
 import jwt
 from fastapi import Depends, Header, HTTPException
-from sqlalchemy.exc import IntegrityError
 
 from app.config import settings
 from app.database import SessionDep
 from app.database_ops.app_user import (
-    db_create_app_user,
     db_lock_transaction_read_only,
-    db_read_app_user_by_clerk_id,
     db_read_example_app_user,
     db_update_app_user_timezone,
 )
 from app.models.app_user import DEFAULT_TIMEZONE, AppUser
+from app.services.app_user import resolve_app_user
 from app.services.timezone import normalize_timezone
 from app.verify_clerk_session import verify_clerk_session
 
@@ -72,21 +70,10 @@ def get_current_app_user(
             raise HTTPException(status_code=401, detail="Invalid session token") from e
         clerk_user_id = payload["sub"]
 
-    user = db_read_app_user_by_clerk_id(db, clerk_user_id)
-    if user is not None:
-        return _sync_timezone(db, user, x_timezone)
-
-    try:
-        user = db_create_app_user(
-            db, clerk_user_id, normalize_timezone(x_timezone) or DEFAULT_TIMEZONE
-        )
-    except IntegrityError:
-        # Concurrent first-sight request already created it — fall back to reading it.
-        db.rollback()
-        user = db_read_app_user_by_clerk_id(db, clerk_user_id)
-        assert user is not None, "IntegrityError on clerk_user_id implies a row exists"
-        return _sync_timezone(db, user, x_timezone)
-    return user
+    user = resolve_app_user(
+        db, clerk_user_id, normalize_timezone(x_timezone) or DEFAULT_TIMEZONE
+    )
+    return _sync_timezone(db, user, x_timezone)
 
 
 CurrentUserDep = Annotated[AppUser, Depends(get_current_app_user)]

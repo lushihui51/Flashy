@@ -255,7 +255,7 @@ class AssistantToken(AppModel, TimestampMixin, table=True):
 
 **Status**
 
-- [ ]
+- [x]
 
 **Goal**
 
@@ -360,7 +360,14 @@ Guidance: the race between two first calls can be answered as `get_current_app_u
 
 **Debrief**
 
-None.
+- `uv run pytest tests/api_tests/test_assistant_admission.py -q` prints `41 passed`, the same on three runs. It holds every case its line names. The two-thread cases hold both calls at `read_client` until each has found no proof kept, so the second insert is refused every time; with the second try taken out of `admit`, they fail.
+- Further cases there: a named client's two first calls, and one proof called twice at once, kept once; a trailing slash on a proof's address; two users' assistants of one name; `require_step` for a step moved by another session, and for another user's assistant; an assistant disconnected while its call is being admitted.
+- `uv run pytest tests/api_tests/test_user_timezone.py tests/api_tests/test_guest_reads.py tests/api_tests/test_layering_guard.py` prints `32 passed`, and `git diff` shows no change to the three files.
+- The full `uv run pytest` prints `535 passed` and the one failure T1's Debrief names, `test_every_cited_record_is_active`, which cycle 068 settles.
+- No departure from guidance.
+- Choices the file left open: a call whose assistant is disconnected between the read of its kept proofs and the keeping of its own is refused, as the next one would be. `require_step` looks the assistant up by its user too, so another user's assistant is one that is gone.
+- To read: `db_stage_keep_assistant_token` in `app/database_ops/assistant_token.py`. A database error's text holds its statement's parameters, here the token, so the function hides them before the error goes on; any later statement that takes a token needs the same.
+- To read: the branch of `admit` for a new approval. Its one request to Clerk for the client's name runs with a database connection held, for up to 10 seconds if Clerk is slow, once per new approval.
 
 ### T4 — The server, its refusals and its reading tools
 

@@ -4,10 +4,11 @@ Clerk id; the example user's row is the one row with no Clerk identity, and noth
 creates it. These are the only operations the table has: a row is created, its timezone
 is kept in step with the `X-Timezone` header, its first run is stamped once, its
 Clerk identity is taken off to make it the example user or given back to the example
-user, it is deleted with its account, and nothing else ever writes it. A guest's
-request, answered as the example user, has its transaction made read only here once
-that row is read. Unlike every other module here the reads are not ownership-scoped,
-because this table *is* the ownership scope."""
+user, its highest number of an unnamed assistant is raised, it is deleted with its
+account, and nothing else ever writes it. A guest's request, answered as the example
+user, has its transaction made read only here once that row is read. Unlike every
+other module here the reads are not ownership-scoped, because this table *is* the
+ownership scope."""
 
 import uuid
 from datetime import datetime
@@ -69,6 +70,19 @@ def db_stage_set_first_run_at(db: Session, user_id: uuid.UUID, at: datetime) -> 
         .where(col(AppUser.id) == user_id, col(AppUser.first_run_at).is_(None))
         .values(first_run_at=at)
     )
+
+
+def db_stage_take_unnamed_assistant_number(db: Session, user_id: uuid.UUID) -> int:
+    """Takes the next number for one of the user's AI assistants that gave no name, from 1. A
+    second taker for the same user waits until this transaction ends, and a rollback gives
+    the number back. No commit."""
+    number = col(AppUser.last_unnamed_assistant_number)
+    return db.execute(
+        update(AppUser)
+        .where(col(AppUser.id) == user_id)
+        .values(last_unnamed_assistant_number=number + 1)
+        .returning(number)
+    ).scalar_one()
 
 
 def db_stage_delete_app_user(db: Session, user_id: uuid.UUID) -> None:
