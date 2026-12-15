@@ -14,13 +14,15 @@ PDR 069 makes one person's act a loss for other people: a card or a field delete
 
 Some acts lose nothing, such as taking back an invitation no one has answered.
 
+PDR 095 lets a user connect an AI assistant that acts in their library from outside Flashy, and deletes there only once its user has raised it to its last step. Flashy shows nothing where an assistant acts.
+
 A question that named each thing lost would grow past a phone's screen on a large deck.
 
 Sentences settled one question at a time tell the same loss in different ways.
 
 ## Decision
 
-We will have Flashy ask before any act that loses something for good, and only then: an act that loses nothing asks nothing.
+We will have Flashy ask before any act a person makes on its screens that loses something for good, and only then: an act that loses nothing asks nothing.
 
 The question says who loses what beyond the thing the act names, names mastery whenever mastery goes, and says it cannot be undone.
 
@@ -36,6 +38,10 @@ Rejected because the same loss would be told in two ways.
 
 Rejected because the question would grow past a phone's screen on a large deck.
 
+### A question before an assistant's deletion too
+
+Rejected because Flashy shows nothing where an assistant acts, so it could not tell the user's answer from the assistant's, and the user has already chosen to let that assistant delete.
+
 ## Consequences
 
 **Positive**
@@ -47,6 +53,7 @@ Rejected because the question would grow past a phone's screen on a large deck.
 **Negative**
 
 - The user reads how many things go, never which.
+- The user is asked nothing by Flashy before an assistant they let delete does so.
 
 **Neutral**
 
