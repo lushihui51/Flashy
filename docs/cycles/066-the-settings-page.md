@@ -1,6 +1,6 @@
 # 066 — The Settings page
 
-Waits for: 065, its `Assistant`, `AssistantStep` and `AssistantToken`, its `admit`, `require_step` and `StepTooLow`, its `read_proof` and `read_client`, its server at `/mcp` with the tools `list_decks` and `make_deck`, its `settings.assistants_url`, and `app/main.py`, `app/database_ops/assistant.py`, `app/models/assistant_payloads.py` and `docs/vocabulary.md`, which it shares.
+Waits for: 065, its `Assistant`, `AssistantStep` and `AssistantToken`, its `admit`, `require_step` and `StepTooLow`, its `read_proof`, `read_client` and `end_approval`, its server at `/mcp` with the tools `list_decks` and `make_deck`, its `settings.assistants_url`, and `app/main.py`, `app/services/assistant.py`, `app/database_ops/assistant.py`, `app/database_ops/assistant_token.py`, `app/models/assistant_payloads.py`, `tests/conftest.py`, `tests/api_tests/test_assistant_admission.py` and `docs/vocabulary.md`, which it shares.
 
 Canvas: https://claude.ai/artifact/DLeabsscsF3opoKxNRUQ8m
 
@@ -8,14 +8,15 @@ Canvas: https://claude.ai/artifact/DLeabsscsF3opoKxNRUQ8m
 
 Outcome: A user sees every connected assistant on a Settings page, sets how far each may go, and disconnects any of them.
 
-Scope: The cycle covers the three routes under `/api/assistants`; "Settings" at the foot of the side menu and the page it opens at `/settings`; on that page the section "AI assistants", with each connected assistant's name, the day it connected, the knob that shows and sets its step, and "Disconnect"; the Privacy page's section "AI assistants"; and the vocabulary's rows for these. It leaves out the button "Connect an assistant" and the sheet it opens, which cycle 068 builds; the tools that change and delete, which cycle 067 builds; a choice of language, which Flashy does not have yet; and the handing back to Clerk of a disconnected assistant's proofs and the connecting of one approved again, which a later cycle builds: until then an assistant approved again after "Disconnect" stays refused.
+Scope: The cycle covers the three routes under `/api/assistants`; "Settings" at the foot of the side menu and the page it opens at `/settings`; on that page the section "AI assistants", with each connected assistant's name, the day it connected, the knob that shows and sets its step, and "Disconnect"; the Privacy page's section "AI assistants"; and the vocabulary's rows for these. The cycle also covers the handing back to Clerk of a disconnected assistant's proofs, and the connecting of one approved again. It leaves out the button "Connect an assistant" and the sheet it opens, which cycle 068 builds; the tools that change and delete, which cycle 067 builds; and a choice of language, which Flashy does not have yet.
 
-Judgement: On the dev servers, at 390 by 844 and at 1440 by 900, logged in with the account that cycle 065's judgement connected Claude Code to, the engineer opens the side menu, finds "Settings" with a gear at its foot below "Privacy", and opens it. "AI assistants" lists Claude Code with the day it connected and its knob on "Make", as drawings 55 and 59 draw an assistant. They move the knob to "Read", and the sentence beneath reads "Reads your decks and cards."; a deck asked of Claude Code is then refused, and after the knob is back on "Make" it is made. They press "Disconnect": the assistant leaves the list, and Claude Code's next request reaches nothing. Privacy holds the section "AI assistants" as drawing 17 draws it. Logged out, Settings opens with the heading, the section and no assistant.
+Judgement: On the dev servers, at 390 by 844 and at 1440 by 900, logged in with the account that cycle 065's judgement connected Claude Code to, the engineer opens the side menu, finds "Settings" with a gear at its foot below "Privacy", and opens it. "AI assistants" lists Claude Code with the day it connected and its knob on "Make", as drawings 55 and 59 draw an assistant. They move the knob to "Read", and the sentence beneath reads "Reads your decks and cards."; a deck asked of Claude Code is then refused, and after the knob is back on "Make" it is made. They press "Disconnect": the assistant leaves the list, and Claude Code's next request reaches nothing. They approve it again from Claude Code, and it is back on the list with its knob on "Make". They do this once more on a later day, when Flashy has kept more than one of its proofs. Privacy holds the section "AI assistants" as drawing 17 draws it. Logged out, Settings opens with the heading, the section and no assistant.
 
 ## Records
 
 - PDR 094: One Settings page for everything a person sets
 - PDR 095: An AI assistant's reach set by its user
+- PDR 097: An assistant connected by approving it
 - PDR 099: Header actions and each list's own add button
 - ADR 148: Flashy's own row deciding an assistant's reach
 - ADR 149: Kept proofs for ending an assistant's approval
@@ -82,13 +83,13 @@ class AssistantUpdate(AppModel):
 - `connected_day` must be the date of `created_at` in the user's stored zone, worked out in the `db_*` read, as `_run_days` in `app/database_ops/run.py` works out a run's.
 - A guest must be answered with `assistants_url` and what the example user has, which is no assistant.
 - An assistant that is missing or another user's must answer 404 with "Assistant not found" from both writing routes.
-- `DELETE` must delete the row and commit, whether or not Clerk can be reached (ADR 148). It must not ask Clerk to end the approval, which ADR 148 and ADR 149 also decide and a later cycle builds. The assistant's kept proofs then stand with no assistant, by the table's own rule, and `admit` refuses their next call.
+- `DELETE` must delete the row and commit, whether or not Clerk can be reached (ADR 148). It must not ask Clerk to end the approval, which T5 adds. The assistant's kept proofs then stand with no assistant, by the table's own rule, and `admit` refuses their next call.
 - Neither writing route may touch a deck, a card or a run.
 - `READ_REQUESTS` in `tests/api_tests/test_guest_reads.py` must gain `/api/assistants`.
 
 **Out of scope**
 
-- Handing a proof back to Clerk: a later cycle.
+- Handing a proof back to Clerk: T5.
 - Naming an assistant, or lowering a user's `last_unnamed_assistant_number`: never.
 - A sentence for the stand-in of an unnamed assistant: T2; the backend writes none.
 
@@ -132,6 +133,8 @@ None.
 
 - Drawings 55 and 59 are a constraint: the first screen of 59 for "Settings" in the menu, its second screen and 55 for the page, save the track and what stands beneath it in each block, which T3 draws.
 - `FOOT_NAV_ITEMS` must hold `{ label: 'Settings', to: '/settings', icon: Settings }` after "Privacy", `Settings` from `lucide-react`.
+- The menu's foot must show three entries, "About", "Privacy" and "Settings", each drawn as the two there today are, where drawing 59 shows two.
+- The page must show nothing where the drawings show the choice of language: "AI assistants" stands directly beneath the heading "Settings", as far below it as the drawings put "Language".
 - `/settings` must be a route inside the error-boundary route of `frontend/src/App.tsx`, rendering `SettingsPage`, which a guest and a user alike reach, calls `usePageTitle('Settings')` and has no `Breadcrumb`.
 - The page must hold the heading "Settings", then the heading "AI assistants" over "Let an AI assistant build decks with you.", then one block for each assistant in the order the API gives.
 - `frontend/src/api/assistant.ts` must export `readAssistants`, `moveAssistantStep(assistantId, step)` and `disconnectAssistant(assistantId)`, as the other modules of `frontend/src/api/` are written. The page must read the list through TanStack Query under the key `['assistants']`, own every mutation, and hand each block its assistant as props.
@@ -150,8 +153,8 @@ export default function AssistantBlock(props: AssistantBlockProps): ReactNode;
 
 - A block must show the assistant's `name`, or "Unnamed assistant <number>" from `unnamed_number`, as "Unnamed assistant 2"; "Connected <day>", the day as the server sends it, as "Connected 2026-11-30"; and "Disconnect". The name must wrap to at most two lines and be shortened with "…" after that, as every name in a list is.
 - "Disconnect" must act at the first press, with no question before it, and the list must be read again once it is answered, whether it succeeded or failed. A failure must show in the assistant's block, worded by `failureSentence` with "Assistant not found.".
-- With no assistant, the page must show nothing beneath the line "Let an AI assistant build decks with you.", and no sentence such as "No assistants yet.". While the list loads, one empty white block must stand in its place with `aria-busy="true"`, so the user can tell the two apart; when it will not load, "Could not load assistants." must (PDR 099).
-- `docs/vocabulary.md` must gain, below the row "What Flashy keeps about a person", two App rows: Concept "The place for settings"; User reads `a gear before "Settings"; "Settings", as the page's heading`; Where `Side menu, at its foot, below "Privacy"; Settings`; Code `` `SettingsPage`; `/settings`; `FOOT_NAV_ITEMS` ``. And Concept "The user's AI assistants"; User reads `"AI assistants"`; Where `Settings, as a heading`; Code `` `SettingsPage`; `readAssistants` ``. The Where column of "A connected AI assistant" must read `Settings, under "AI assistants"` in place of `Not shown yet`, and its Code column must gain `` `AssistantBlock` ``; the Where column of "A list that will not load" must gain `; Settings`.
+- With no assistant, the page must show nothing beneath the line "Let an AI assistant build decks with you.", and no sentence such as "No assistants yet.". While the list loads, "Loading assistants…" must stand in its place, drawn as a deck's board draws "Loading fields…", so the user can tell the two apart; when it will not load, "Could not load assistants." must (PDR 099).
+- `docs/vocabulary.md` must gain, below the row "What Flashy keeps about a person", three App rows: Concept "The place for settings"; User reads `a gear before "Settings"; "Settings", as the page's heading`; Where `Side menu, at its foot, below "Privacy"; Settings`; Code `` `SettingsPage`; `/settings`; `FOOT_NAV_ITEMS` ``. Concept "The user's AI assistants"; User reads `"AI assistants"`; Where `Settings, as a heading`; Code `` `SettingsPage`; `readAssistants` ``. And Concept "The user's AI assistants still loading"; User reads `"Loading assistants…"`; Where `Settings, under "AI assistants"`; Code `` `SettingsPage` ``. The Where column of "A connected AI assistant" must read `Settings, under "AI assistants"` in place of `Not shown yet`, and its Code column must gain `` `/api/assistants`; `AssistantBlock` ``; the Where column of "A list that will not load" must gain `; Settings`.
 
 Guidance: the drawings' sizes are to be written in rem. The block itself is not tapped, so it has a hairline in `--color-line` and no shadow, and "Disconnect" takes `tappable-sm`. Each "Disconnect" can be told apart for a screen reader by `aria-describedby` on the assistant's name. For the browser check, rows for the user `DEV_AUTH_USER_ID` names can be put in the dev database by hand, and stay.
 
@@ -168,7 +171,7 @@ Guidance: the drawings' sizes are to be written in rem. The block itself is not 
 **Done when**
 
 - The cases of `SideDrawer.test.tsx` assert the menu's links in order, "Home", "Your library", "All practices", "About", "Privacy", "Settings", and that "Settings" leads to `/settings`, and pass.
-- In `frontend/src/pages/SettingsPage.test.tsx`, cases pass that assert: two assistants in the API's order; no assistant, with the line and nothing beneath; the loading block, and it gone once the list is there; "Could not load assistants."; "Disconnect" sends one `DELETE` at one press and one more press while it is answered sends none, and the assistant is gone after; a 500 leaves the assistant and shows "Flashy is having trouble right now. Try again in a moment." in its block alone.
+- In `frontend/src/pages/SettingsPage.test.tsx`, cases pass that assert: two assistants in the API's order; no assistant, with the line and nothing beneath; "Loading assistants…" while the list loads, and gone once it is there; "Could not load assistants."; "Disconnect" sends one `DELETE` at one press and one more press while it is answered sends none, and the assistant is gone after; a 500 leaves the assistant and shows "Flashy is having trouble right now. Try again in a moment." in its block alone.
 - In `frontend/src/components/settings/AssistantBlock.test.tsx`, cases pass that assert a named assistant, "Unnamed assistant 2", and "Connected 2026-11-30".
 - In headless Chromium against localhost:5173, as a user and as a guest as AGENTS.md gives them, at 390 by 844 and at 1440 by 900: the menu opened on a deck's page shows "Settings" last, below "Privacy"; a click on it lands on `/settings`, whose `h1` and tab read "Settings" and "Settings · Flashy". As the user, with two assistants in the dev database of which one has a name of 200 letters, that name takes two lines, nothing scrolls sideways at a 16px and at a 24px root, and "Disconnect" on a third, made for the check, takes it off the page. As the guest, no assistant shows. The builder saves a screenshot of the menu and of the page at 390 by 844 and names their paths in the Debrief.
 
@@ -243,6 +246,7 @@ Guidance: Radix's `onValueChange` follows a drag and `onValueCommit` fires when 
 
 **Out of scope**
 
+- Anything else drawings 55, 59 and 65 show: T2 builds it, or leaves it out by name.
 - A Save button, or a question before "Delete": never; PDR 095 has the user asked nothing.
 - The spoken name "What it may do" that the drawings give the knob: never; no decision gives those words.
 - A step moved by anything but the user: never.
@@ -285,19 +289,74 @@ The Privacy page says, under a heading of its own, what connecting an AI assista
 - Drawing 17 is a constraint on the section "AI assistants" alone: its heading, its words and its place, directly above "Who else has it".
 - The section must hold the heading "AI assistants" over "An AI assistant reaches your decks and cards only if you connect it, and only as far as you let it. What it reads goes to the company that runs it. What it does in Flashy counts as done by you. You can disconnect it in Settings at any time.", drawn as the page's other sections are.
 - The vocabulary's row "What Flashy keeps about a person" must gain, in its User reads column, between the words of "What Flashy keeps" and `"Who else has it"`, the heading and the words above, each in its quotes.
+- The first sentence under "Who else has it" must read "Flashy sells nothing, shares nothing you don't share yourself, and has no ads or tracking.", in the page, in the vocabulary's row and in `PARTS`, since an assistant the user connects is something they share.
 - `PARTS` in `PrivacyPage.test.tsx` must hold the section in its place.
 
 **Out of scope**
 
-- The switch between "About" and "Privacy" at the top of drawing 17, its section "Sharing a deck", and its other words for "Signing in", "What Flashy keeps", "Who else has it" and "Deleting it": a later cycle.
+- The switch between "About" and "Privacy" at the top of drawing 17, its section "Sharing a deck", and its other words for "Signing in", "What Flashy keeps" and "Deleting it": a later cycle.
 - Drawing 17's "[your name]" and "[your address]", and its curly quotes and apostrophes: never; the page's own stand.
 - A link to Settings inside the sentence: never here; no words call for one.
 
 **Done when**
 
-- The case of `PrivacyPage.test.tsx` that shows each heading over its words in order passes with the section in its place.
+- The case of `PrivacyPage.test.tsx` that shows each heading over its words in order passes with the section in its place and the new sentence under "Who else has it".
 - In headless Chromium against localhost:5173, as a user and as a guest, at 390 by 844 and at 1440 by 900, `/privacy` shows the heading "AI assistants" below "What Flashy keeps" and above "Who else has it".
 - On the dev servers as the user, in headless Chromium beside a script, kept in the scratchpad, that holds the assistants' server in its own process, on the dev database and a free port, with `ASSISTANTS_URL` naming that port and `read_proof` and `read_client` replaced so that one made-up proof is that user's and its client has a name none of their assistants has: a first call of `list_decks` connects an assistant, which Settings, opened from the menu, then lists; its knob is moved to "Read", and a call of `make_deck` with the same proof gives `step_too_low`; "Disconnect" takes the assistant off the page, and the same proof then gets 401. The Debrief says that the same with Claude Code waits for the engineer.
+
+**Debrief**
+
+None.
+
+### T5 — A disconnected assistant approved again
+
+**Status**
+
+- [ ]
+
+**Goal**
+
+"Disconnect" hands the assistant's kept proofs back to Clerk, and an assistant approved again afterwards is connected again.
+
+**Dependencies**
+
+- T1: `DELETE /api/assistants/{assistant_id}`.
+- T4: the page as the cycle leaves it, which the last check goes through.
+
+**Files**
+
+- `app/services/assistant.py`
+- `app/database_ops/assistant_token.py`
+- `app/routers/api/assistant.py`
+- `tests/conftest.py`
+- `tests/api_tests/test_assistant_admission.py`
+- `tests/api_tests/test_assistant_routes.py`
+
+**Details**
+
+- `app/services/assistant.py` must gain this (ADR 149):
+
+```python
+def hand_back_proofs(db: Session, user_id: uuid.UUID, client_id: str) -> bool:
+    """Hands back to Clerk every proof kept for the user and client id that has no assistant,
+    deletes each one Clerk confirms ended, and answers whether none is left."""
+```
+
+- A proof is confirmed ended only when `end_approval` answers True. On any other answer, a 404 included, it must stay kept. Each deletion must be committed as it is confirmed, so a stop loses nothing already done. When `read_client` raises ClerkUnavailable, nothing is handed back and the answer is False.
+- `DELETE` must answer as soon as the row is gone, and hand the proofs back after the response is sent, in a session of its own, once for each client id the assistant's proofs bore. A failure there must change nothing the user sees.
+- Where `admit` finds a kept proof with no assistant, it must call `hand_back_proofs`, and answer None while any is left. Once none is, it must ask Clerk about the calling proof again, answer None if it is no longer good, and otherwise go on as with any other call.
+- The hand-back after a response must open its session on the test engine in tests, through the `client` fixture of `tests/conftest.py`. Every case of `test_assistant_routes.py` and `test_assistant_admission.py`, those T1 and cycle 065 wrote included, must have `read_client` and `end_approval` replaced, so that no test reaches Clerk.
+
+**Out of scope**
+
+- A 404 taken as an ending: an unsettled decision.
+- A sentence telling the user that Clerk has not confirmed: never; nothing in Flashy waits for it.
+
+**Done when**
+
+- In `tests/api_tests/test_assistant_routes.py`, with Clerk's calls replaced, cases pass that assert: `DELETE` hands back each of three proofs and leaves none; with Clerk unavailable it still answers 204 and leaves all three with no assistant.
+- In `tests/api_tests/test_assistant_admission.py`, cases pass that assert: with every proof confirmed, a new approval makes an assistant on `make`; with one answered 404, the call is refused and that proof alone stays; a proof of the ended approval is refused; and proofs left by a failed hand-back are handed back at the next call.
+- On the dev servers as the user, with the script T4's last check describes, which now also has `end_approval` answer True and `read_proof` refuse a proof once it has been handed back: an assistant is connected, then taken off the page by "Disconnect"; its proof gets 401; and a new proof of the same client connects it again, on "Make". The dev API's own hand-back asks the real Clerk about a made-up client and leaves the proof kept, so it is the script's `admit` that hands it back. The Debrief says that the same with Clerk and Claude Code waits for the engineer.
 
 **Debrief**
 
