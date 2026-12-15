@@ -62,8 +62,31 @@ def change_cards(
 
 - `change_cards` the tool must need `change`, take the cards, each its id and the new values keyed by the field's id, and return the changed cards as `read_deck` returns one. It must change all of them or none, and its error for refused values must carry `index`.
 - `change_deck` must need `change` and take the deck's id and, each left out when it is not to change: a new name; the names of fields to add; the fields to rename, each its id and its new name; and the whole order of the deck's fields, each entry a field's id, or the name of a field this call adds. It must go through `apply_deck_batch_edit`, every field it adds of the type `text`, and return the deck's id, its name and its fields in order, each as `read_deck` returns one.
-- `change_deck` must refuse a call that adds two fields of one name, once trimmed, as a Refusal of the code `field_name_taken`, before it calls `apply_deck_batch_edit`, and must never pass that a field to delete or a card.
-- `change_deck` must check what it was sent against the deck before it calls `apply_deck_batch_edit`, so that none of that function's own words on a field or an order reaches the assistant. An entry of the order is the name of a field the call adds where it equals one, and a field's id otherwise. An id, in the order or among the fields to rename, that is no field of the deck must give a ThingNotFound for a Field; an entry that is neither must give the `message` `order names "<entry>", which is neither a field's id nor a field this call adds`; and an order that does not hold every field once must give `order must hold each of the deck's fields once, the added ones included`. A blank name, for a field added or renamed, must give `a field's name must not be blank`.
+- `change_deck` must refuse a call that adds two fields of one name, once trimmed, as a Refusal of the code `field_name_taken` with the message `two added fields have one name`, before it calls `apply_deck_batch_edit`, and must never pass that a field to delete or a card.
+- `change_deck` must check what it was sent against the deck before it calls `apply_deck_batch_edit`, so that none of the words of its `DeckBatchEditValidationError` on a field or an order reaches the assistant; a Refusal it raises, such as `field_name_taken` for a name the deck already holds, goes through as it is. An entry of the order is the name of a field the call adds where the two are equal once trimmed, and a field's id otherwise. An id, in the order or among the fields to rename, that is no field of the deck must give a ThingNotFound for a Field; an entry that is neither must give the `message` `order names "<entry>", which is neither a field's id nor a field this call adds`; and an order that does not hold every field once must give `order must hold each of the deck's fields once, the added ones included`. A blank name, for a field added or renamed, must give `a field's name must not be blank`.
+- An assistant must see the two as below, `changes` answered in the order given:
+
+```python
+class FieldRename(AppModel):
+    id: uuid.UUID
+    name: str
+
+
+class CardChange(AppModel):
+    id: uuid.UUID
+    values: dict[uuid.UUID, str]
+
+
+# change_deck(
+#     deck_id: uuid.UUID,
+#     name: str | None = None,
+#     add_fields: list[str] = [],
+#     rename_fields: list[FieldRename] = [],
+#     field_order: list[str] | None = None,
+# ) -> DeckShown
+# change_cards(changes: list[CardChange]) -> list[CardShown]
+```
+
 - Neither tool's arguments may offer a delete, and each description must say that deleting needs the step "Delete".
 - `tests/api_tests/test_assistant_parity.py` must hold an act for each tool: `change_deck` beside `PATCH /api/decks/{deck_id}`, a rename, an added field, a renamed field and a new order in one call; and `change_cards` with one card beside `PATCH /api/cards/{card_id}`.
 
@@ -134,6 +157,14 @@ def delete_fields(
 
 - Both must delete through one `compute_deletion_impact` then one `apply_deletion`. `_raise_for_missing`, which the first calls, must raise ThingNotFound where it raises LookupError, with the same text and for the same id. `delete_deck` must stay as it is.
 - `delete_cards` must need `delete` and take the cards' ids; `delete_fields` must need `delete` and take the fields' ids; `delete_deck` must need `delete` and take one deck's id. Each must return the ids it was given, `delete_deck` the deck's alone, and delete all it was given or nothing. One that is not the user's must give "Card not found", "Field not found" or "Deck not found" with its id.
+- An assistant must see the three as:
+
+```python
+# delete_cards(card_ids: list[uuid.UUID]) -> list[uuid.UUID]
+# delete_fields(field_ids: list[uuid.UUID]) -> list[uuid.UUID]
+# delete_deck(deck_id: uuid.UUID) -> uuid.UUID
+```
+
 - Each description must say that what is deleted is gone for good, with the user's mastery of it; `delete_fields`' must say that it takes the field's value from every card, and `delete_deck`'s that it takes the deck's cards and takes the deck out of every practice.
 - A step too low must be the one thing that stops an assistant from deleting: no tool may ask for a confirmation (PDR 095).
 - `tests/api_tests/test_assistant_parity.py` must hold an act for each tool, beside `DELETE /api/cards/{card_id}`, `DELETE /api/fields/{field_id}` and `DELETE /api/decks/{deck_id}`, over a library that holds a practice of the deck, a completed run and an active one, with ratings, and must compare the practices', the runs', the review log's and the mastery log's rows too.
