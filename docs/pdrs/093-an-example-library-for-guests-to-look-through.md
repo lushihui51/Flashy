@@ -50,7 +50,7 @@ We will show a visitor who is not logged in, a guest, an example library to look
 
 We will fill the example library with what a user who has practiced for a while has, so that every page of the app has something to show.
 
-We will let a guest change nothing. Whatever would change the example library, or rate a card, tells them to log in instead.
+We will let a guest change nothing.
 
 We will tell a guest on every page that what they see is an example and that logging in opens all of Flashy, and keep the way to log in on every page.
 

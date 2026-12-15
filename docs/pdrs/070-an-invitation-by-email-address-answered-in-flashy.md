@@ -22,7 +22,7 @@ PDR 072 gives Flashy one place where a user finds what other people have done th
 
 PDR 069 lets a person leave a deck that is shared with them, so joining a deck can be undone.
 
-PDR 003 puts what a user can do to the thing a page shows in that page's header, so what is done to a deck is done from the deck's own page.
+PDR 099 puts what a user can do to the thing a page shows in that page's header, so what is done to a deck is done from the deck's own page.
 
 ## Decision
 

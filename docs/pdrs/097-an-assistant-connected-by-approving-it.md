@@ -22,7 +22,7 @@ Nothing outside Flashy stops a user approving an assistant that is already conne
 
 We will have a user connect an AI assistant by approving it, and in no other way: Flashy gives out no key. The user starts in the assistant and gives it Flashy's address, and the assistant opens a window where they log in to Flashy, if they are not logged in, and approve it. An approved assistant is connected from then on.
 
-We will tell the user in Flashy how an assistant is connected: Flashy's address, and what to do with it in the assistant.
+We will show the user, in Flashy, how to connect an assistant.
 
 We will count an assistant once. Approving an assistant that is already connected adds no second one and changes nothing about the one there.
 
@@ -49,7 +49,7 @@ Rejected because a step the user set would be undone by something done outside F
 **Positive**
 
 - The user connects every assistant the same way, and copies nothing secret.
-- The user finds in Flashy the address an assistant asks for, and what to do with it.
+- The user finds in Flashy how to connect an assistant.
 - The user never meets one assistant twice among their connected assistants, and a step they set stays as they set it however often they approve.
 
 **Negative**

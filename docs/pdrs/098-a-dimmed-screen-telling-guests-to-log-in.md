@@ -6,21 +6,23 @@ Active
 
 ## Context
 
-PDR 093 shows a visitor who is not logged in an example library to look through, and lets them change nothing: whatever would change the example library, or rate a card, tells them to log in instead. This record calls such a visitor a guest.
+PDR 093 shows a visitor who is not logged in an example library to look through, and lets them change nothing. This record calls such a visitor a guest.
 
-PDR 093 tells a guest on every page that what they see is an example and that logging in opens all of Flashy, and keeps the way to log in on every page. The sentence stands in a banner across the top of every page, and "Log in" sits in the top bar, directly beneath the banner, in yellow.
+PDR 093 tells a guest on every page that what they see is an example and that logging in opens all of Flashy, and keeps the way to log in on every page. The words stand in a banner across the top of every page, and "Log in" sits in the top bar, directly beneath the banner, in yellow.
 
 Most guests come to look.
 
-What would change something sits on many surfaces: the buttons that start, start again or end a run, "Next card" on a run's card, and every form. Most acts that change something begin by opening a form.
+What only a user can do sits on many surfaces: the buttons that start, start again or end a run, the press that rates a card, and every form. Most of it begins by opening something a user fills in.
+
+Not all of it would change the example library, and not all of it is a form. PDR 095 lets a user connect an AI assistant to their library, and PDR 097 has Flashy tell how one is connected, on something that is not a form. A guest who followed it would connect an assistant to an account of their own while Flashy still showed them the example.
+
+Not everything a guest sets is a user's alone. PDR 094 lets a guest reach the Settings page, and PDR 092 lets them change Flashy's language there.
 
 PDR 051 puts Done alone at the foot of a form that only shows what cannot be changed. A deck's board already reads that way while its practice has an active run, greyed, with Done alone.
 
-PDR 055 has the user show a card's answers in one action and rate each answer on its own, then move on to the next card. Showing a card's answers changes nothing.
+PDR 055 has the user show a card's answers in one action and rate each answer on its own, then move on to the next card. Choosing a rating takes two presses with nothing typed and changes nothing; the card is rated only when the user moves on. A rated answer is seen only once a rating is chosen.
 
-The user rates an answer by pressing "Rate" and choosing one of four ratings from its list, two presses with nothing typed. The answer then shows the rating chosen, and "Next card" comes alive once the card's answers are rated. Choosing a rating changes nothing; the card is rated only when the user presses "Next card".
-
-While a picker's list or a rating's list is open, the page behind it is dimmed, and a tap on the dimmed page closes the list and acts on nothing.
+While a picker's list is open, the page behind it is dimmed, and a tap on the dimmed page closes the list and acts on nothing.
 
 PDR 031 meets every failure where it happened and lets nothing pop up over the page. A message that pops up sits away from what was pressed and is gone in seconds.
 
@@ -28,25 +30,17 @@ PDR 031 meets every failure where it happened and lets nothing pop up over the p
 
 A sentence shown at a control sits beside what was pressed, in a different place on every surface. A sentence shown in one place is found there every time, away from the control that was pressed.
 
-Whatever the dimming covers fades with the page, the words on it included.
+Whatever the dimming covers fades with the page, the words on it included. The banner's words are white on ink, and small white words set straight on a dimmed page stand at about 3.5 to 1 against it, less than small text needs.
 
-A guest's banner's words are white on ink. Small white words set straight on a dimmed page that shows through stand at about 3.5 to 1 against it, less than small text needs.
-
-PDR 094 lets anyone, guest or user, reach the Settings page, and PDR 092 lets a guest change Flashy's language there.
-
-PDR 095 lets a user connect an AI assistant to their library, and PDR 097 has Flashy tell in Flashy how one is connected: its address, and what to do with it in the assistant. Connecting ends outside Flashy, in a window where a person logs in to an account. A guest has no library for an assistant to act in, and a guest who followed the steps would connect an assistant to an account of their own while Flashy still showed them the example.
-
-What tells how an assistant is connected is not a form, and copying Flashy's address from it changes nothing in the example library. Flashy's owner holds that AI is a big selling point, and wants a guest to see how an assistant is connected.
-
-PDR 058 greyed every form for a guest and dimmed the screen at every press that would change the example library. This record replaces PDR 058 to open greyed for a guest, though it is not a form, what tells how an assistant is connected, and restates the rest unchanged.
+PDR 058 greyed every form for a guest, dimmed the screen at every press that would change the example library, and said in particulars which press on a run's card dims it. This record replaces PDR 058 to say what the greying and the dimming are for, so that they reach what is not a form and what would change nothing in the example library, and restates the rest without its particulars.
 
 ## Decision
 
-We will let a guest open and read everything that only shows something. Every form opens for a guest, with what it holds greyed and unchangeable. What tells how an AI assistant is connected opens for a guest the same way, though it is not a form and nothing on it would change the example library.
+We will let a guest see how everything in Flashy is done, and do none of what only a user can. A guest opens and reads whatever only shows something.
 
-We will give one answer to every press of a guest that would change the example library, and to every press on what is greyed for them as a guest: the whole screen dims but for the banner across the top and "Log in". No sentence appears with the press; the banner's sentence alone tells them to log in. A tap anywhere but "Log in" brings the screen back as it was, and nothing has changed.
+By default, whatever a user fills in or acts on to do such a thing opens for a guest greyed and unchangeable, so they see what it asks and put in nothing that would be lost. A guest may be let a step further where it shows them more and loses them nothing.
 
-We will let a guest choose a rating for each answer on a run's card, and show it on the answer. "Next card", not the choice of a rating, is the press that dims the screen.
+We will give one answer to every press of a guest on what only a user can do, a press on anything greyed for them included: the whole screen dims but for the words that already tell them to log in and the way to do it. No new sentence appears with the press. A tap anywhere else brings the screen back as it was, and nothing has changed.
 
 ## Alternatives considered
 
@@ -82,11 +76,11 @@ Rejected because the same words would stand twice a finger's width apart, the lo
 
 Rejected because it would add a second sentence to read, still in small white words on the dimmed page.
 
-### No form opening for a guest
+### Nothing a user fills in opening for a guest
 
-Rejected because every way to start or change a thing would answer with the same dimmed screen, and the guest would never see how a thing is made.
+Rejected because every way to start or change a thing would answer with the same dimmed screen, and the guest would never see how a thing is done.
 
-### Forms that work until Create, Save or Delete
+### What a user fills in working for a guest until the press that would keep it
 
 Rejected because the guest would learn after typing that none of it is kept.
 
@@ -94,47 +88,31 @@ Rejected because the guest would learn after typing that none of it is kept.
 
 Rejected because the same kind of press would then do two different things.
 
-### What tells how an assistant is connected working for a guest as for a user
+### Greying for forms alone, and dimming only where the example library would change
 
-Rejected because a guest who followed it would connect an assistant to an account of their own while Flashy still showed them the example.
+Rejected because a guest who followed what tells how an assistant is connected would connect one to an account of their own while Flashy still showed them the example.
 
-### The press that opens it dimming the screen at once
+### Each surface's particulars named in this record
 
-Rejected because the guest would never see how an assistant is connected.
-
-### "Rate" itself dimming the screen
-
-Rejected because the guest would never read the four ratings.
-
-### Choosing a rating dimming the screen
-
-Rejected because the guest would never see a rated answer, and "Next card" would stay grey with nothing saying why.
-
-### Going on through the cards with nothing kept
-
-Rejected because the guest would believe they were practicing, and lose what they rated when the page loaded again.
+Rejected because each new surface a guest meets would then replace the record, while what the greying and the dimming are for stays the same.
 
 ## Consequences
 
 **Positive**
 
-- The user who is not logged in sees the screen answer every such press, and reads why once, at full strength, in the banner.
-- The user who is not logged in sees what making each thing asks of them, and types nothing that could be lost.
-- The user who is not logged in sees what connecting an assistant asks of them, and connects none while they look at the example.
-- The user who is not logged in sees a rated answer and "Next card" come alive, and is told to log in at the press that would rate the card.
+- The user who is not logged in sees the screen answer every such press, and reads why once, at full strength.
+- The user who is not logged in sees what each thing asks of them, and puts in nothing that could be lost.
+- The user who is not logged in makes, changes and connects nothing of their own while they look at the example.
 
 **Negative**
 
 - The user who is not logged in taps once more to get back to the page.
 - The user who is not logged in reads the reason at the top of the screen, away from the control they pressed.
-- The user who is not logged in cannot try moving a field on a board.
-- The user who is not logged in cannot copy Flashy's address, though copying it would change nothing.
-- The user who is not logged in learns at "Next card", after choosing a rating for each answer, that the ratings do not count.
-- The user who is not logged in never sees the card after.
+- The user who is not logged in cannot try out what is greyed for them.
+- The user who is not logged in meets some things greyed whose use would change nothing in the example.
 
 **Neutral**
 
 - The user who is not logged in meets an empty, greyed form wherever they start a new thing.
-- The user who is not logged in finds no sentence of its own on a form.
-- The user who is not logged in sees no sentence appear with the press, only the screen going dark around the banner and "Log in".
-- The user who is not logged in sees the banner and "Log in" lit together at the top of the dimmed screen.
+- The user who is not logged in finds no sentence of its own on what is greyed.
+- The user who is not logged in sees no sentence appear with the press, only the screen going dark around the words that tell them to log in and the way to do it.

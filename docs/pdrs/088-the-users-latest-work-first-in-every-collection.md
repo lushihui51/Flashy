@@ -8,7 +8,7 @@ Active
 
 A user often adds or fixes several things in a row, checking each one before going on to the next.
 
-PDR 003 puts a list's one add button in its toolbar, at the top of the list.
+PDR 099 puts a list's one add button, by default, in its toolbar, at the top of the list.
 
 PDR 034 opens a card's form wherever the user meets the card, and lands a deck just made on its own page. PDR 042 lets the user edit a card during a run and from its summary. A thing is often added or edited away from the collection that shows it.
 

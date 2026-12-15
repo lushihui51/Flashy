@@ -20,8 +20,6 @@ PDR 077 puts a mark of its kind beside the name of every deck, field, practice a
 
 We will count whatever a connected assistant does in a library as done by its user, everywhere in Flashy, for the user and for the people they share a deck with.
 
-We will put nothing on a deck or a card that says an assistant made or changed it.
-
 ## Alternatives considered
 
 ### An assistant's changes kept apart from the user's, moving nothing in their lists
