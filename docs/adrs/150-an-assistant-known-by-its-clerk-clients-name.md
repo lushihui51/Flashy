@@ -46,7 +46,7 @@ Rejected because each connection would be an entry of its own, which PDR 097 rej
 **Negative**
 
 - The user who approves a client that borrows a connected assistant's name gives it that assistant's step, and sees no new entry in Flashy.
-- The user whose assistant changes the name it declares finds it as a new entry, on the step every new assistant starts on.
+- The user whose assistant changes the name it declares can find it as a second entry once they approve it again, on the step every new assistant starts on.
 - The user who removes an assistant that gave no name and adds it again can find it as a second entry, since a new client id then stands in for its name.
 
 **Neutral**

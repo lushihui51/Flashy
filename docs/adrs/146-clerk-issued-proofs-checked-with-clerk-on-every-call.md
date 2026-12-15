@@ -30,6 +30,8 @@ We will set each Clerk instance to issue proofs in the opaque format, and ask Cl
 
 We will set each Clerk instance to record the address a proof was issued for, and refuse a proof that was not issued for `assistants_url`.
 
+A test calls the assistants' server with no proof and with each kind of proof we refuse, and fails if any of those calls reaches a tool.
+
 ## Alternatives considered
 
 ### An approval service of Flashy's own, inside the API

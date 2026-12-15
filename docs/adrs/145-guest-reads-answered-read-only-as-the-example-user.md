@@ -40,7 +40,7 @@ We will add `get_viewer` in `app/dependencies.py`, as `ViewerDep`. It answers a 
 
 Every `GET` route under `/api` but `GET /api/health` takes `ViewerDep`. Every route of another method under `/api` keeps `CurrentUserDep`, which answers no request without a verified session. With the local bypass on, both answer as its user.
 
-A test over the app's route table fails on a `GET` route under `/api` but health without `ViewerDep`, on a route of another method under `/api` without `CurrentUserDep`, and on a route outside `/api` that the test does not name. It names a route only when the route reads no user's data or checks its caller itself.
+A test goes through every route the app has. Under `/api`, it fails on a `GET` route without `ViewerDep`, health excepted, and on a route of another method without `CurrentUserDep`. Outside `/api`, it fails on any route that is not on a short list kept in the test. A route joins that list only if it gives out no user's data, or if a test of its own shows that it refuses every caller it should.
 
 We will have `get_viewer` return the example user without syncing its zone from `X-Timezone`, and nothing else writes the example user's `timezone`. A run of the example library reads its day in the example user's stored zone, by the statement that works out any run's day. That zone is the one the library's runs were made in. A case in `tests/api_tests/test_user_timezone.py` sends a request with no session and another zone in `X-Timezone`, and asserts the stored zone and the run's day unchanged.
 
@@ -108,7 +108,7 @@ Rejected because a pooled connection would carry the setting into a logged-in us
 
 **Positive**
 
-- The developer's new writing route under `/api` refuses a guest with nothing to remember, and a new `GET` route written with `CurrentUserDep`, or a new route outside `/api` that the test does not name, fails the route-table test.
+- The developer's new writing route under `/api` refuses a guest with nothing to remember, and a new `GET` route written with `CurrentUserDep`, or a new route outside `/api` that is not on the test's list, fails the route-table test.
 - The guest reads the same date on each of the example library's runs as every other guest.
 - The developer's read that writes fails a test before it ships, and a guest's request writes nothing.
 - The logged-in user's request is untouched.
@@ -116,7 +116,7 @@ Rejected because a pooled connection would carry the setting into a logged-in us
 **Negative**
 
 - The server runs every read of the app's pages for anyone, with no account.
-- The developer who names a route in the test vouches for that route's own check, which the test does not see.
+- The developer who adds a route that gives out a user's data outside `/api` writes a test of its own for it.
 - The guest far from the zone the library was made in reads a run's day as it was there.
 - The guest who meets a read that writes gets a 500, with a database error in the log.
 - The developer whose handler committed and then wrote would write to the example library, since the commit ends the read-only transaction; no handler does.

@@ -16,7 +16,7 @@ The window lists each scope asked for by the one description its Clerk instance 
 
 Each Clerk instance holds a list of the scopes a client may ask for and a list of those it is given when it names none, both kept in Clerk and in no file. A client that asks for a scope outside the first list is refused before any window shows. As Clerk ships them, the lists hold `email` and `profile`, which let a client read the user's email address and name, and nothing of decks and cards.
 
-Clerk also gives a client that asks for it the means to stay approved without asking again, which the window lists as "Securely remember your login for later".
+Clerk also gives a client the means to stay approved without asking the user again, even where neither list holds it, which the window lists as "Securely remember your login for later".
 
 An MCP server says which scopes to ask for in its refusals and in the document it publishes, and Claude asks for those.
 
@@ -30,7 +30,7 @@ We will make `decks` the one scope that opens Flashy to an assistant. The assist
 
 We will tell the user what the approval opens by that scope's description in each Clerk instance, and leave the window otherwise as Clerk hosts it.
 
-We will let an approval give no other scope that reads anything of the user: `decks` is the only scope each Clerk instance allows a client to ask for, and the only one it gives by default.
+We will let an approval give an assistant nothing of the user but `decks`. In each Clerk instance it is the only scope a client may ask for and the only one given by default. Clerk also lets the assistant stay approved, which opens nothing more.
 
 ## Alternatives considered
 
