@@ -28,7 +28,7 @@ Judgement: On the dev servers, with `DEV_AUTH_USER_ID` and `VITE_DEV_AUTH` comme
 
 **Status**
 
-- [ ]
+- [ ] [BLOCKED]
 
 **Goal**
 
@@ -148,7 +148,12 @@ Guidance: each occasion can be a function that takes the client and the proofs i
 
 **Debrief**
 
-None.
+- Attempted: nothing is built. Before writing the script, the requests of occasions 5 and 11 and the registrations they need were sent by hand to the development instance, with no browser and no session, from clients deleted afterwards.
+- Found: occasion 5 can never agree as Details has the script judge it. `GET /oauth/authorize` for `decks email`, sent with no session, answers 302 to the instance's sign-in page at `accounts.dev`, which is neither a 4xx nor a redirect to the client's own address. The answer is the same for `decks` alone, for a scope that does not exist, for a redirect address the client never registered, for a client id Clerk does not know, and with `prompt=none`: Clerk checks nothing of the request before the user is logged in. The script holds no session, so it could never exit 0.
+- Found: Clerk does refuse `email` at registration. A client that registers with the scope `decks email` is answered 400, `invalid_client_metadata`, "The requested scope is not allowed for dynamic clients". A client that registers with `decks`, or with no scope, is recorded with `decks offline_access`.
+- Not tried: what Clerk answers a logged-in browser that opens the authorize address for `decks email`, since it needs a person.
+- Found, agreeing with the file: the instance advertises both ways a client registers; a token Clerk does not know, handed back, is answered 404; `name_query` holding a client id returns that client's entry.
+- Why the file cannot settle it: how occasion 5 is sent and what counts as a refusal are constraints, and changing them is the planner's. Two ways would show a refusal. In the first, the developer opens the authorize address in the browser still logged in from occasion 2 and pastes the address it ended at, which counts as a refusal when it carries `error` and no window asked for approval; it tests what Flashy relies on for every client, one known by a hosted file included. In the second, the script registers a client with `decks email` and counts a 4xx as the refusal; it needs no person, and says nothing of a client that does not register itself. The builder recommends the first.
 
 ### T2 — The tables of assistants and their proofs
 
