@@ -1,0 +1,304 @@
+# 066 — The Settings page
+
+Waits for: 065, its `Assistant`, `AssistantStep` and `AssistantToken`, its `admit`, `require_step` and `StepTooLow`, its `read_proof` and `read_client`, its server at `/mcp` with the tools `list_decks` and `make_deck`, its `settings.assistants_url`, and `app/main.py`, `app/database_ops/assistant.py`, `app/models/assistant_payloads.py` and `docs/vocabulary.md`, which it shares.
+
+Canvas: https://claude.ai/artifact/DLeabsscsF3opoKxNRUQ8m
+
+## Goal
+
+Outcome: A user sees every connected assistant on a Settings page, sets how far each may go, and disconnects any of them.
+
+Scope: The cycle covers the three routes under `/api/assistants`; "Settings" at the foot of the side menu and the page it opens at `/settings`; on that page the section "AI assistants", with each connected assistant's name, the day it connected, the knob that shows and sets its step, and "Disconnect"; the Privacy page's section "AI assistants"; and the vocabulary's rows for these. It leaves out the button "Connect an assistant" and the sheet it opens, which cycle 068 builds; the tools that change and delete, which cycle 067 builds; a choice of language, which Flashy does not have yet; and the handing back to Clerk of a disconnected assistant's proofs and the connecting of one approved again, which a later cycle builds: until then an assistant approved again after "Disconnect" stays refused.
+
+Judgement: On the dev servers, at 390 by 844 and at 1440 by 900, logged in with the account that cycle 065's judgement connected Claude Code to, the engineer opens the side menu, finds "Settings" with a gear at its foot below "Privacy", and opens it. "AI assistants" lists Claude Code with the day it connected and its knob on "Make", as drawings 55 and 59 draw an assistant. They move the knob to "Read", and the sentence beneath reads "Reads your decks and cards."; a deck asked of Claude Code is then refused, and after the knob is back on "Make" it is made. They press "Disconnect": the assistant leaves the list, and Claude Code's next request reaches nothing. Privacy holds the section "AI assistants" as drawing 17 draws it. Logged out, Settings opens with the heading, the section and no assistant.
+
+## Records
+
+- PDR 094: One Settings page for everything a person sets
+- PDR 095: An AI assistant's reach set by its user
+- PDR 099: Header actions and each list's own add button
+- ADR 148: Flashy's own row deciding an assistant's reach
+- ADR 149: Kept proofs for ending an assistant's approval
+
+## Tasks
+
+### T1 — The assistants' routes
+
+**Status**
+
+- [ ]
+
+**Goal**
+
+The API answers a user's connected assistants with the address an assistant is given, writes an assistant's step, and disconnects an assistant so that its next call is refused.
+
+**Dependencies**
+
+None.
+
+**Files**
+
+- `app/routers/api/assistant.py` (new)
+- `app/database_ops/assistant.py`
+- `app/models/assistant_payloads.py`
+- `app/main.py`
+- `tests/api_tests/test_assistant_routes.py` (new)
+- `tests/api_tests/test_guest_reads.py`
+- `tests/api_tests/test_auth_scoping.py`
+- `frontend/src/api/openapi.json`
+- `frontend/src/api/types.ts`
+
+**Details**
+
+- `app/routers/api/assistant.py` must hold the three routes below under `/api/assistants`, `app/main.py` must include them with the others, and the three shapes must be in `app/models/assistant_payloads.py`:
+
+```python
+class AssistantRead(AppModel):
+    """A connected assistant as Settings lists it. Exactly one of `name` and `unnamed_number`
+    is set: an assistant that gave no name has its number and never what Clerk records for it."""
+
+    id: uuid.UUID
+    name: str | None
+    unnamed_number: int | None
+    step: AssistantStep
+    connected_day: date
+
+
+class AssistantsRead(AppModel):
+    assistants_url: str
+    assistants: list[AssistantRead]
+
+
+class AssistantUpdate(AppModel):
+    step: AssistantStep
+
+
+# GET /api/assistants, with ViewerDep -> 200 AssistantsRead
+# PATCH /api/assistants/{assistant_id}, with CurrentUserDep, body AssistantUpdate -> 204
+# DELETE /api/assistants/{assistant_id}, with CurrentUserDep -> 204
+```
+
+- `assistants` must come newest `created_at` first and then by id, ascending, and moving a step must move no assistant in it.
+- `connected_day` must be the date of `created_at` in the user's stored zone, worked out in the `db_*` read, as `_run_days` in `app/database_ops/run.py` works out a run's.
+- A guest must be answered with `assistants_url` and what the example user has, which is no assistant.
+- An assistant that is missing or another user's must answer 404 with "Assistant not found" from both writing routes.
+- `DELETE` must delete the row and commit, whether or not Clerk can be reached (ADR 148). It must not ask Clerk to end the approval, which ADR 148 and ADR 149 also decide and a later cycle builds. The assistant's kept proofs then stand with no assistant, by the table's own rule, and `admit` refuses their next call.
+- Neither writing route may touch a deck, a card or a run.
+- `READ_REQUESTS` in `tests/api_tests/test_guest_reads.py` must gain `/api/assistants`.
+
+**Out of scope**
+
+- Handing a proof back to Clerk: a later cycle.
+- Naming an assistant, or lowering a user's `last_unnamed_assistant_number`: never.
+- A sentence for the stand-in of an unnamed assistant: T2; the backend writes none.
+
+**Done when**
+
+- In `tests/api_tests/test_assistant_routes.py`, cases pass that assert: the list's order, and the same order after the older assistant's step is moved; `connected_day` for an assistant made at 23:30 in `America/Los_Angeles`, which is the next day in UTC; an unnamed assistant answered with `name` null and its number, and its client id nowhere in the body; `PATCH` writes the step and `require_step` follows it; a step outside the four answers 422; and after `DELETE` the row is gone, its proofs stand with no assistant, and `admit` answers None for one of them, with `read_proof` replaced.
+- In `tests/api_tests/test_auth_scoping.py`, a case passes that asserts 404 for another user's assistant from both writing routes, with its row unchanged.
+- `uv run pytest tests/api_tests/test_guest_reads.py tests/api_tests/test_route_table.py` passes.
+
+**Debrief**
+
+None.
+
+### T2 — Settings and its list of assistants
+
+**Status**
+
+- [ ]
+
+**Goal**
+
+"Settings" at the foot of the side menu opens a page that lists the user's connected assistants, the most recently connected first, each with its name, the day it connected and "Disconnect".
+
+**Dependencies**
+
+- T1: `GET /api/assistants` and `DELETE /api/assistants/{assistant_id}`.
+
+**Files**
+
+- `frontend/src/api/assistant.ts` (new)
+- `frontend/src/components/shell/navItems.ts`
+- `frontend/src/components/shell/SideDrawer.test.tsx`
+- `frontend/src/components/settings/AssistantBlock.tsx` (new)
+- `frontend/src/components/settings/AssistantBlock.test.tsx` (new)
+- `frontend/src/pages/SettingsPage.tsx` (new)
+- `frontend/src/pages/SettingsPage.test.tsx` (new)
+- `frontend/src/App.tsx`
+- `docs/vocabulary.md`
+
+**Details**
+
+- Drawings 55 and 59 are a constraint: the first screen of 59 for "Settings" in the menu, its second screen and 55 for the page, save the track and what stands beneath it in each block, which T3 draws.
+- `FOOT_NAV_ITEMS` must hold `{ label: 'Settings', to: '/settings', icon: Settings }` after "Privacy", `Settings` from `lucide-react`.
+- `/settings` must be a route inside the error-boundary route of `frontend/src/App.tsx`, rendering `SettingsPage`, which a guest and a user alike reach, calls `usePageTitle('Settings')` and has no `Breadcrumb`.
+- The page must hold the heading "Settings", then the heading "AI assistants" over "Let an AI assistant build decks with you.", then one block for each assistant in the order the API gives.
+- `frontend/src/api/assistant.ts` must export `readAssistants`, `moveAssistantStep(assistantId, step)` and `disconnectAssistant(assistantId)`, as the other modules of `frontend/src/api/` are written. The page must read the list through TanStack Query under the key `['assistants']`, own every mutation, and hand each block its assistant as props.
+
+```tsx
+type AssistantBlockProps = {
+  assistant: components['schemas']['AssistantRead'];
+  onDisconnect: () => void;
+  /** Whether a press on "Disconnect" is being answered; a second press then does nothing. */
+  disconnecting: boolean;
+  /** The sentence for what failed last on this assistant, shown in its block. */
+  error?: string;
+};
+export default function AssistantBlock(props: AssistantBlockProps): ReactNode;
+```
+
+- A block must show the assistant's `name`, or "Unnamed assistant <number>" from `unnamed_number`, as "Unnamed assistant 2"; "Connected <day>", the day as the server sends it, as "Connected 2026-11-30"; and "Disconnect". The name must wrap to at most two lines and be shortened with "…" after that, as every name in a list is.
+- "Disconnect" must act at the first press, with no question before it, and the list must be read again once it is answered, whether it succeeded or failed. A failure must show in the assistant's block, worded by `failureSentence` with "Assistant not found.".
+- With no assistant, the page must show nothing beneath the line "Let an AI assistant build decks with you.", and no sentence such as "No assistants yet.". While the list loads, one empty white block must stand in its place with `aria-busy="true"`, so the user can tell the two apart; when it will not load, "Could not load assistants." must (PDR 099).
+- `docs/vocabulary.md` must gain, below the row "What Flashy keeps about a person", two App rows: Concept "The place for settings"; User reads `a gear before "Settings"; "Settings", as the page's heading`; Where `Side menu, at its foot, below "Privacy"; Settings`; Code `` `SettingsPage`; `/settings`; `FOOT_NAV_ITEMS` ``. And Concept "The user's AI assistants"; User reads `"AI assistants"`; Where `Settings, as a heading`; Code `` `SettingsPage`; `readAssistants` ``. The Where column of "A connected AI assistant" must read `Settings, under "AI assistants"` in place of `Not shown yet`, and its Code column must gain `` `AssistantBlock` ``; the Where column of "A list that will not load" must gain `; Settings`.
+
+Guidance: the drawings' sizes are to be written in rem. The block itself is not tapped, so it has a hairline in `--color-line` and no shadow, and "Disconnect" takes `tappable-sm`. Each "Disconnect" can be told apart for a screen reader by `aria-describedby` on the assistant's name. For the browser check, rows for the user `DEV_AUTH_USER_ID` names can be put in the dev database by hand, and stay.
+
+**Out of scope**
+
+- The track, its stops and the sentence beneath: T3.
+- "Connect an assistant", which drawings 55 and 59 show: cycle 068.
+- The choice of language in drawings 55 and 59: a later cycle.
+- "Notifications" and "About & Privacy" in drawing 59's menu: a later cycle; "About" and "Privacy" stand.
+- The page drawn beneath the menu in drawing 59: never changed here.
+- A question before "Disconnect": never; approving the assistant again undoes it.
+- A mark or a sentence after a disconnect: never; the assistant leaves the list.
+
+**Done when**
+
+- The cases of `SideDrawer.test.tsx` assert the menu's links in order, "Home", "Your library", "All practices", "About", "Privacy", "Settings", and that "Settings" leads to `/settings`, and pass.
+- In `frontend/src/pages/SettingsPage.test.tsx`, cases pass that assert: two assistants in the API's order; no assistant, with the line and nothing beneath; the loading block, and it gone once the list is there; "Could not load assistants."; "Disconnect" sends one `DELETE` at one press and one more press while it is answered sends none, and the assistant is gone after; a 500 leaves the assistant and shows "Flashy is having trouble right now. Try again in a moment." in its block alone.
+- In `frontend/src/components/settings/AssistantBlock.test.tsx`, cases pass that assert a named assistant, "Unnamed assistant 2", and "Connected 2026-11-30".
+- In headless Chromium against localhost:5173, as a user and as a guest as AGENTS.md gives them, at 390 by 844 and at 1440 by 900: the menu opened on a deck's page shows "Settings" last, below "Privacy"; a click on it lands on `/settings`, whose `h1` and tab read "Settings" and "Settings · Flashy". As the user, with two assistants in the dev database of which one has a name of 200 letters, that name takes two lines, nothing scrolls sideways at a 16px and at a 24px root, and "Disconnect" on a third, made for the check, takes it off the page. As the guest, no assistant shows. The builder saves a screenshot of the menu and of the page at 390 by 844 and names their paths in the Debrief.
+
+**Debrief**
+
+None.
+
+### T3 — The knob that sets an assistant's step
+
+**Status**
+
+- [ ]
+
+**Goal**
+
+Each assistant on Settings shows its step as one knob on a track of four stops with a sentence saying what it allows, and moving the knob moves the step.
+
+**Dependencies**
+
+- T1: `PATCH /api/assistants/{assistant_id}`.
+- T2: `AssistantBlock`, `SettingsPage`, and `moveAssistantStep` of `frontend/src/api/assistant.ts`.
+
+**Files**
+
+- `frontend/package.json`
+- `frontend/package-lock.json`
+- `frontend/src/components/settings/StepTrack.tsx` (new)
+- `frontend/src/components/settings/StepTrack.test.tsx` (new)
+- `frontend/src/components/settings/AssistantBlock.tsx`
+- `frontend/src/components/settings/AssistantBlock.test.tsx`
+- `frontend/src/pages/SettingsPage.tsx`
+- `frontend/src/pages/SettingsPage.test.tsx`
+- `frontend/src/test/setup.ts`
+- `docs/vocabulary.md`
+
+**Details**
+
+- Drawings 55, 59's second screen and 65 are a constraint on the track, its stops, the words beneath them and the sentence: on "Make", on "Change" and on "Delete".
+- The track must be drawn with `@radix-ui/react-slider`, the one package added, set to four stops:
+
+```tsx
+type Step = components['schemas']['AssistantStep'];
+
+type StepTrackProps = {
+  step: Step;
+  /** The id of the element that names the assistant, which names the knob. */
+  labelledBy: string;
+  /** Called once, when the knob is let go on another step than `step`. */
+  onMove: (step: Step) => void;
+};
+export default function StepTrack(props: StepTrackProps): ReactNode;
+```
+
+- `AssistantBlockProps` must gain these two, and the page must hand them to each block:
+
+```tsx
+  /** The step the knob stands on: the one being sent while a move is being answered, and the assistant's own otherwise. */
+  step: Step;
+  /** Called once, when the knob is let go on another step than `step`. */
+  onMoveStep: (step: Step) => void;
+```
+
+- The stops must read "Read", "Make", "Change" and "Delete". The track must be filled from its start to the knob, and each stop up to the knob drawn in ink with its word in ink, each one past it in `--color-line` with its word in `--color-aside`.
+- Beneath, one sentence must say what the knob's place allows: "Reads your decks and cards.", "Reads your decks and cards, and makes new ones.", "Reads, makes and changes your decks and cards." or "Reads, makes, changes and deletes your decks and cards.". The fill, the words and the sentence must follow the knob while it is dragged.
+- A drag must send one `PATCH`, when the knob is let go, and none when it is let go where it started. A press on the track and an arrow key must each move the knob and send its step the same way.
+- Once let go, the knob must stay where it is until the list has been read again, and must never jump back in between. Two moves made one after the other must leave the row and the knob on the second. When a move fails, the knob must go back to the assistant's step and the sentence for the failure must show in its block, worded as T2 words one.
+- A screen reader must hear the knob by the assistant's name, and its place as the stop's word, never as a number.
+- The Where column of the vocabulary's row "How far a connected AI assistant may go" must read `Settings, under "AI assistants", on each assistant` in place of `Not shown yet`, and its Code column must gain `` `StepTrack` ``.
+- Moving a step must move no block, and must leave every other assistant's knob as it is.
+
+Guidance: Radix's `onValueChange` follows a drag and `onValueCommit` fires when it ends. The page can draw the knob from the pending mutation's step while there is one, and await the list's invalidation inside the mutation, so it stays pending until the fresh step is there; TanStack Query's mutation `scope` keeps one assistant's moves in order. `aria-valuetext` on the thumb gives the spoken word. jsdom has no pointer capture and no layout, so the tests can drive the knob by keys, `frontend/src/test/setup.ts` giving what Radix asks of the browser.
+
+**Out of scope**
+
+- A Save button, or a question before "Delete": never; PDR 095 has the user asked nothing.
+- The spoken name "What it may do" that the drawings give the knob: never; no decision gives those words.
+- A step moved by anything but the user: never.
+- Four cells, four rows or a list of steps: never.
+
+**Done when**
+
+- In `frontend/src/components/settings/StepTrack.test.tsx`, cases pass that assert, for each of the four steps, the sentence, the spoken word and which stops are filled; and that an arrow key calls `onMove` once with the next step.
+- In `frontend/src/pages/SettingsPage.test.tsx`, cases pass that assert: a move sends one `PATCH` with the step and the knob shows it before and after the list is read again; two moves leave the second; and a 500 puts the knob back and shows its sentence in that assistant's block alone.
+- In headless Chromium against localhost:5173, as the user AGENTS.md gives, at 390 by 844 and at 1440 by 900, on assistants made for the check and never on one the engineer connected: a drag of the knob from "Make" to "Delete" with the mouse sends exactly one `PATCH`, when the button is released, and no other request but `GET`; the sentence follows the knob during the drag; after a reload the knob stands on "Delete"; and at a 24px root nothing scrolls sideways and no two of the four words overlap. The builder saves a screenshot of the page at 390 by 844 with one assistant on "Make" and one on "Delete" and names its path in the Debrief, which says that a drag by touch is unchecked.
+
+**Debrief**
+
+None.
+
+### T4 — What connecting an assistant lets out, on Privacy
+
+**Status**
+
+- [ ]
+
+**Goal**
+
+The Privacy page says, under a heading of its own, what connecting an AI assistant lets out of Flashy and how to end it.
+
+**Dependencies**
+
+- T1: `PATCH` and `DELETE /api/assistants/{assistant_id}`, which its last check goes through.
+- T2: `docs/vocabulary.md`, which it shares, and the page "Settings", which the words name.
+- T3: the knob, which its last check moves, and `docs/vocabulary.md`, which it shares.
+
+**Files**
+
+- `frontend/src/pages/PrivacyPage.tsx`
+- `frontend/src/pages/PrivacyPage.test.tsx`
+- `docs/vocabulary.md`
+
+**Details**
+
+- Drawing 17 is a constraint on the section "AI assistants" alone: its heading, its words and its place, directly above "Who else has it".
+- The section must hold the heading "AI assistants" over "An AI assistant reaches your decks and cards only if you connect it, and only as far as you let it. What it reads goes to the company that runs it. What it does in Flashy counts as done by you. You can disconnect it in Settings at any time.", drawn as the page's other sections are.
+- The vocabulary's row "What Flashy keeps about a person" must gain, in its User reads column, between the words of "What Flashy keeps" and `"Who else has it"`, the heading and the words above, each in its quotes.
+- `PARTS` in `PrivacyPage.test.tsx` must hold the section in its place.
+
+**Out of scope**
+
+- The switch between "About" and "Privacy" at the top of drawing 17, its section "Sharing a deck", and its other words for "Signing in", "What Flashy keeps", "Who else has it" and "Deleting it": a later cycle.
+- Drawing 17's "[your name]" and "[your address]", and its curly quotes and apostrophes: never; the page's own stand.
+- A link to Settings inside the sentence: never here; no words call for one.
+
+**Done when**
+
+- The case of `PrivacyPage.test.tsx` that shows each heading over its words in order passes with the section in its place.
+- In headless Chromium against localhost:5173, as a user and as a guest, at 390 by 844 and at 1440 by 900, `/privacy` shows the heading "AI assistants" below "What Flashy keeps" and above "Who else has it".
+- On the dev servers as the user, in headless Chromium beside a script, kept in the scratchpad, that holds the assistants' server in its own process, on the dev database and a free port, with `ASSISTANTS_URL` naming that port and `read_proof` and `read_client` replaced so that one made-up proof is that user's and its client has a name none of their assistants has: a first call of `list_decks` connects an assistant, which Settings, opened from the menu, then lists; its knob is moved to "Read", and a call of `make_deck` with the same proof gives `step_too_low`; "Disconnect" takes the assistant off the page, and the same proof then gets 401. The Debrief says that the same with Claude Code waits for the engineer.
+
+**Debrief**
+
+None.
