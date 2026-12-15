@@ -1,6 +1,6 @@
 # 067 — Changing and deleting by an assistant
 
-Waits for: 065, the registering function of its `app/assistants_server.py` and the one shape it gives every tool error, its `ThingNotFound`, its `app/models/assistant_payloads.py`, its `reject_unknown_fields`, `CardValuesError` and `create_cards`, and its `tests/api_tests/test_assistant_parity.py`; 066, its knob on Settings and its `PATCH /api/assistants/{assistant_id}`, which raise an assistant's step, and `app/models/assistant_payloads.py`, which it shares.
+Waits for: 065, the registering function of its `app/assistants_server.py` and the one shape it gives every tool error, its `ThingNotFound`, its `app/models/assistant_payloads.py`, its `reject_unknown_fields`, `CardValuesError` and `create_cards`, and its `tests/api_tests/test_assistant_parity.py`; 066, its knob on Settings and its `PATCH /api/assistants/{assistant_id}`, which raise an assistant's step, and `app/models/assistant_payloads.py` and `tests/api_tests/test_assistants_server.py`, which it shares.
 
 ## Goal
 
@@ -40,6 +40,7 @@ None.
 - `app/services/card_change.py` (new)
 - `app/routers/api/card.py`
 - `app/database_ops/card.py`
+- `app/database_ops/deck.py`
 - `tests/api_tests/test_cards.py`
 - `tests/api_tests/test_assistants_server.py`
 - `tests/api_tests/test_assistant_parity.py`
@@ -60,6 +61,7 @@ def change_cards(
     written."""
 ```
 
+- `app/database_ops/deck.py` must gain `db_read_decks(db: Session, deck_ids: Collection[uuid.UUID], user_id: uuid.UUID) -> list[Deck]`, which reads those of the decks that are the user's in one statement, and `change_cards` must touch the decks it answers, however many cards change.
 - `change_cards` the tool must need `change`, take the cards, each its id and the new values keyed by the field's id, and return the changed cards as `read_deck` returns one. It must change all of them or none, and its error for refused values must carry `index`.
 - `change_deck` must need `change` and take the deck's id and, each left out when it is not to change: a new name; the names of fields to add; the fields to rename, each its id and its new name; and the whole order of the deck's fields, each entry a field's id, or the name of a field this call adds. It must go through `apply_deck_batch_edit`, every field it adds of the type `text`, and return the deck's id, its name and its fields in order, each as `read_deck` returns one.
 - `change_deck` must refuse a call that adds two fields of one name, once trimmed, as a Refusal of the code `field_name_taken` with the message `two added fields have one name`, before it calls `apply_deck_batch_edit`, and must never pass that a field to delete or a card.
@@ -121,7 +123,7 @@ An assistant on "Delete" deletes cards, fields and decks, leaving exactly what t
 
 **Dependencies**
 
-- T1: `app/assistants_server.py`, `app/models/assistant_payloads.py`, `app/routers/api/card.py`, `tests/api_tests/test_assistants_server.py` and `tests/api_tests/test_assistant_parity.py`, which it shares.
+- T1: `db_read_decks`, by which it touches each deck, and `app/assistants_server.py`, `app/models/assistant_payloads.py`, `app/routers/api/card.py`, `tests/api_tests/test_assistants_server.py` and `tests/api_tests/test_assistant_parity.py`, which it shares.
 
 **Files**
 
