@@ -16,9 +16,9 @@ from app.routers.api.home import router as api_home_router
 from app.routers.api.practice import router as api_practice_router
 from app.routers.api.run import router as api_run_router
 
-# FastAPI's own pages are turned off so that every route but the frontend's stands under
-# /api and resolves its user by its method; app.openapi() still builds the schema the
-# frontend's types are generated from (ADR 131).
+# FastAPI's own pages are turned off because they would stand outside /api, where a test
+# allows only the routes it names; app.openapi() still builds the schema the frontend's
+# types are generated from (ADR 145).
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(api_deck_router, prefix="/api")
 app.include_router(api_field_def_router, prefix="/api")
@@ -31,7 +31,7 @@ app.include_router(api_account_router, prefix="/api")
 app.include_router(api_health_router, prefix="/api")
 
 # The folder `npm run build` writes. Where none is built, as in development, the app
-# serves /api alone, and the frontend's own server serves the pages (ADR 128).
+# serves its own routes alone, and the frontend's own server serves the pages (ADR 144).
 FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 if (FRONTEND_DIST / "index.html").is_file():
     add_frontend(app, FRONTEND_DIST)
