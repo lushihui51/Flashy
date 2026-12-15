@@ -12,15 +12,25 @@ An assistant takes an outside service in one of two ways: by an approval its use
 
 With an approval, connecting starts in the assistant, from the service's address. The window where the user logs in and approves is the sign-in service's own, in its look and words, as Flashy's log-in dialog is.
 
+Left as the sign-in service makes it, that window lists the user's email address, staying logged in and their basic profile, and says nothing of decks and cards.
+
+The sign-in service shows one more line in that window, in words Flashy's owner writes. The line cannot follow the assistant being approved: the sign-in service knows nothing of the step an assistant holds.
+
 A key is a secret, and whoever holds it reaches the library it opens.
 
 A user does not know the address an assistant asks for, and the steps are taken outside Flashy, where Flashy shows nothing.
 
 Nothing outside Flashy stops a user approving an assistant that is already connected. A user can remove Flashy inside an assistant and add it again without disconnecting the assistant in Flashy, and a user may hold two accounts of one assistant.
 
+PDR 095 sets how far an assistant goes on four steps, from reading the user's decks and cards to deleting them, and starts a newly connected assistant where it reads and makes. Reaching decks and cards can therefore mean anything from reading them to deleting them, and an assistant approved again stands on whichever step its user last set.
+
+PDR 094 puts everything a person sets up in Flashy on its Settings page, which a user approving outside Flashy does not see.
+
 ## Decision
 
 We will have a user connect an AI assistant by approving it, and in no other way: Flashy gives out no key. The user starts in the assistant and gives it Flashy's address, and the assistant opens a window where they log in to Flashy, if they are not logged in, and approve it. An approved assistant is connected from then on.
+
+We will tell the user in that window, before they approve, what the approval opens: that the assistant reaches their decks and cards, how far a newly connected one goes, and where they change that. What it says holds whether the assistant is new or already connected.
 
 We will show the user, in Flashy, how to connect an assistant.
 
@@ -36,6 +46,18 @@ Rejected because a user of an assistant that takes no key could not connect it.
 
 Rejected because it is a second way to learn for one act, and no assistant named takes a key alone.
 
+### Nothing in the window about what the approval opens
+
+Rejected because the user approves without being told the one thing the approval opens.
+
+### A line saying that the assistant reads decks and cards and makes new ones
+
+Rejected because it is untrue when a user approves again an assistant whose step they moved.
+
+### A line naming everything the last step allows
+
+Rejected because it tells a user at a first approval that the assistant may delete, which it cannot until they raise its step.
+
 ### A new entry among the user's assistants for every approval
 
 Rejected because only the day each was connected would tell two entries of one name apart, and one its assistant no longer uses would stay until the user worked out which to disconnect.
@@ -50,12 +72,14 @@ Rejected because a step the user set would be undone by something done outside F
 
 - The user connects every assistant the same way, and copies nothing secret.
 - The user finds in Flashy how to connect an assistant.
+- The user reads in the window, before approving, that the assistant reaches their decks and cards, how far a new one goes and where they change that.
 - The user never meets one assistant twice among their connected assistants, and a step they set stays as they set it however often they approve.
 
 **Negative**
 
 - The user cannot start connecting inside Flashy, and leaves it for the assistant.
-- The user approves in a window in the sign-in service's look and words, not Flashy's.
+- The user approves in a window in the sign-in service's look, where one line alone is in Flashy's words.
+- The user who approves again an assistant whose step they moved reads how far a new one goes, not how far theirs does.
 - The user whose assistant takes only a key cannot connect it.
 - The user with two accounts of one assistant sets one step for both, and disconnects both at once.
 
