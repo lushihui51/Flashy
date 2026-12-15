@@ -54,3 +54,6 @@ Canvas: https://claude.ai/artifact/CJDbXi5JJJBK5LpXY2tg19
 - B67. How is a person sharing a deck kept from losing mastery to another person's deletion, or helped to get it back?
   - Reason: A card or field one person deletes from a shared deck is gone for everyone sharing it, with their mastery of it. The owner expects to find a better guard than a rule only after the problem has been met in use.
   - Owner: /product-decide
+- B68. Does a user see what each connected AI assistant did, and where?
+  - Reason: The owner wants the user to see later what each assistant did. PDR 096 counts an assistant's work as its user's everywhere in Flashy, and rejected a mark on what an assistant made. PDR 095 has Flashy ask nothing before an assistant deletes, and a deleted card is on no page of the app. Nothing decides where a user would see an assistant's work apart from their own.
+  - Owner: /product-decide
