@@ -2,7 +2,7 @@
 
 ## Status
 
-Active
+Superseded by ADR 144
 
 ## Context
 
