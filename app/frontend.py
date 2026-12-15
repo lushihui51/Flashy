@@ -3,7 +3,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 
-# The name the one route outside /api is registered under, by which the route-table test knows it.
+# The name the frontend's route is registered under, by which the route-table test knows it.
 FRONTEND_ROUTE_NAME = "frontend"
 
 
@@ -20,10 +20,10 @@ def _file_within(root: Path, path: str) -> Path | None:
 
 
 def add_frontend(app: FastAPI, dist: Path) -> None:
-    """Registers the one route outside /api, GET /{path:path}, named FRONTEND_ROUTE_NAME:
-    a file of `dist` when the path names one, `dist/index.html` otherwise, and 404 for a
-    path under /api. Call it after every /api router is included, so that each /api route
-    is matched first; `dist` must hold an index.html."""
+    """Registers the frontend's route, GET /{path:path}, named FRONTEND_ROUTE_NAME: a file
+    of `dist` when the path names one, `dist/index.html` otherwise, and 404 for a path
+    under /api. Call it after every other route is registered, so that each is matched
+    first; `dist` must hold an index.html."""
     root = dist.resolve()
     index = root / "index.html"
 

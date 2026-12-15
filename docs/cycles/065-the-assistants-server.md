@@ -373,7 +373,7 @@ Guidance: the race between two first calls can be answered as `get_current_app_u
 
 **Status**
 
-- [ ]
+- [x]
 
 **Goal**
 
@@ -502,7 +502,16 @@ Guidance: `MCPServer` of `mcp.server.mcpserver` takes `AuthSettings` with `resou
 
 **Debrief**
 
-None.
+- `uv run pytest tests/api_tests/test_assistants_server.py -q` passes its 35 cases, which hold every one the line names. With the step check, the refusal of another address, the thread for the proof check or the wording of an argument's refusal taken out in turn, the cases for each fail.
+- `uv run pytest tests/api_tests/test_route_table.py` passes. The routes outside `/api` are the list `ROUTES_OUTSIDE_API`, and the case that held the frontend's route alone is now `test_every_route_outside_api_is_on_the_list`.
+- On the dev server, switched to a user's view and then to a guest's, `curl -si -X POST http://localhost:8000/mcp` answered `HTTP/1.1 401 Unauthorized` with `resource_metadata="http://localhost:8000/.well-known/oauth-protected-resource/mcp", scope="decks"` both times, and the document printed `{"resource":"http://localhost:8000/mcp","authorization_servers":["https://fast-katydid-31.clerk.accounts.dev"],"scopes_supported":["decks"],"bearer_methods_supported":["header"]}`. A made-up proof, `oat_false`, put to Clerk itself, got 401. Both `.env` files are back as they were.
+- `npm run gen:api` left `frontend/src/api/types.ts` unchanged. The full `uv run pytest` prints `570 passed` and the one failure T1's Debrief names, `test_every_cited_record_is_active`, which cycle 068 settles.
+- Departure: a proof for another address is refused in `_ProofCheck` and not left to the library. The library compares addresses without regard to case, `admit` does not, so a proof Flashy calls another server's could pass the library with no assistant behind it.
+- Departure: the host is checked in the handler of the two routes, before the proof check, so a call to another host asks Clerk nothing, and the document answers 421 to another host too. The library's own check stays, since left out it accepts localhost alone.
+- Beyond the guidance: the library refuses arguments that do not fit a tool before the tool's code runs, in text that ends in no JSON, so `_Server.call_tool` gives that refusal the form the others have. The library also adds a handler to the whole process's logging as it is built, which printed each of the web server's lines twice, so `_build_server` puts the logging back.
+- To know: the library answers 403 to any call that carries an `Origin` header, which a browser sends and a server does not. An assistant that calls from a page in a browser would need its origin allowed; the Details name none.
+- For T5: a tool is a function under `assistant_tool(step)` in `app/assistants_server.py`, taking the session and the user's id first, and `TOOLS` lists every one with its step. Its docstring is what an assistant reads, the step added after it.
+- To read: `assistant_tool`, which checks the step, opens the tool's session and words every refusal.
 
 ### T5 — Decks and cards an assistant makes
 

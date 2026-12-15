@@ -1,0 +1,495 @@
+"""The assistants' server over HTTP, in the app's own process, with Clerk's answers replaced: a
+proof is whatever the `clerk` fixture issued."""
+
+import asyncio
+import json
+import logging
+import uuid
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlmodel import Session, func, select
+
+from app import assistants_server
+from app.assistants_server import DOCUMENT_PATH, MCP_PATH, TOOLS, assistant_tool
+from app.clerk_oauth import ClerkClient, ClerkProof
+from app.config import settings
+from app.main import app
+from app.models.assistant import Assistant, AssistantStep
+from app.models.assistant_payloads import DeckWhole
+from app.models.assistant_token import AssistantToken
+from app.refusals import Refusal, ThingNotFound
+from app.services import assistant as assistant_service
+from tests.conftest import engine
+
+ORIGIN = settings.assistants_url.removesuffix(MCP_PATH)
+
+
+class FakeClerk:
+    """What Clerk answers the proof check: the proofs it confirms, by token."""
+
+    def __init__(self):
+        self.proofs: dict[str, ClerkProof] = {}
+        self.asked: list[str] = []
+
+    def issue(
+        self,
+        token: str,
+        user,
+        *,
+        scopes=("decks", "offline_access"),
+        addresses=(settings.assistants_url,),
+    ) -> str:
+        """A proof of `user`'s approval, from a client of its own for each user."""
+        self.proofs[token] = ClerkProof(
+            token,
+            f"client_of_{user.clerk_user_id}",
+            user.clerk_user_id,
+            frozenset(scopes),
+            frozenset(addresses),
+        )
+        return token
+
+    def read_proof(self, token: str) -> ClerkProof | None:
+        _assert_off_the_event_loop()
+        self.asked.append(token)
+        return self.proofs.get(token)
+
+    def read_client(self, client_id: str) -> ClerkClient:
+        _assert_off_the_event_loop()
+        return ClerkClient(f"oa_{client_id}", client_id, "Claude")
+
+
+def _assert_off_the_event_loop() -> None:
+    with pytest.raises(RuntimeError):
+        asyncio.get_running_loop()
+
+
+@pytest.fixture
+def clerk(monkeypatch):
+    fake = FakeClerk()
+    monkeypatch.setattr(assistant_service, "read_proof", fake.read_proof)
+    monkeypatch.setattr(assistant_service, "read_client", fake.read_client)
+    return fake
+
+
+@pytest.fixture
+def tools(monkeypatch):
+    """The tools the server offers, which a test may add to before it opens `server`; what it
+    adds is gone after it."""
+    monkeypatch.setattr(assistants_server, "TOOLS", dict(TOOLS))
+    return assistants_server.TOOLS
+
+
+@pytest.fixture
+def server(tools, clerk, client):
+    """A client at the server's own host, of the app started again so that it offers `tools`."""
+    with TestClient(app, base_url=ORIGIN) as server:
+        yield server
+
+
+def _post(server, method: str, token: str | None = None, params: dict | None = None, **headers):
+    if token is not None:
+        headers["Authorization"] = f"Bearer {token}"
+    return server.post(
+        MCP_PATH,
+        json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}},
+        headers={"Accept": "application/json, text/event-stream", **headers},
+    )
+
+
+def _call(server, token: str, tool: str, **arguments) -> dict:
+    """The result of one tool call, whether the tool answered or refused."""
+    response = _post(server, "tools/call", token, {"name": tool, "arguments": arguments})
+    assert response.status_code == 200, response.text
+    return response.json()["result"]
+
+
+def _answer(server, token: str, tool: str, **arguments):
+    result = _call(server, token, tool, **arguments)
+    assert not result.get("isError"), result
+    content = result["structuredContent"]
+    return content["result"] if set(content) == {"result"} else content
+
+
+def _refusal(server, token: str, tool: str, **arguments) -> dict:
+    """The one JSON object the refusal's text ends in."""
+    result = _call(server, token, tool, **arguments)
+    assert result["isError"], result
+    [content] = result["content"]
+    return json.loads(content["text"].removeprefix(f"Error executing tool {tool}: "))
+
+
+def _set_step(db, step: AssistantStep) -> None:
+    db.exec(select(Assistant)).one().step = step
+    db.commit()
+
+
+def _make_deck(client, name: str, *cards: tuple[str, str]) -> dict:
+    deck = client.post(
+        "/api/decks",
+        json={
+            "name": name,
+            "field_defs": [{"name": "Word", "type": "text"}, {"name": "Meaning", "type": "text"}],
+        },
+    )
+    assert deck.status_code == 201, deck.text
+    word, meaning = (field["id"] for field in deck.json()["field_defs"])
+    for front, back in cards:
+        card = client.post(
+            "/api/cards",
+            json={"deck_id": deck.json()["id"], "values": {word: front, meaning: back}},
+        )
+        assert card.status_code == 201, card.text
+    return client.get(f"/api/decks/{deck.json()['id']}").json()
+
+
+@pytest.fixture
+def probe(tools):
+    """Offers a tool `probe` on the first step, and returns the list of the callers it ran for."""
+    ran: list[uuid.UUID] = []
+
+    @assistant_tool(AssistantStep.read)
+    def probe(db: Session, user_id: uuid.UUID) -> int:
+        """Answers how many proofs are kept as it runs."""
+        _assert_off_the_event_loop()
+        ran.append(user_id)
+        return db.exec(select(func.count()).select_from(AssistantToken)).one()
+
+    return ran
+
+
+class TestAProofRefused:
+    def _issue(self, kind: str, db, clerk, user) -> str | None:
+        match kind:
+            case "none":
+                return None
+            case "without oat_":
+                return "not-a-proof"
+            case "not confirmed":
+                return "oat_unknown"
+            case "another address":
+                return clerk.issue("oat_1", user, addresses=["https://other.example/mcp"])
+            case "another spelling of the address":
+                # The library takes this one for the server's own address.
+                address = settings.assistants_url.replace("http", "HTTP", 1)
+                return clerk.issue("oat_1", user, addresses=[address])
+            case "no decks":
+                return clerk.issue("oat_1", user, scopes=["offline_access"])
+            case "no assistant":
+                proof = clerk.proofs[clerk.issue("oat_1", user)]
+                db.add(AssistantToken(user_id=user.id, client_id=proof.client_id, token="oat_0"))
+                db.commit()
+                return "oat_1"
+        raise AssertionError(kind)
+
+    @pytest.mark.parametrize(
+        "kind, status",
+        [
+            ("none", 401),
+            ("without oat_", 401),
+            ("not confirmed", 401),
+            ("another address", 401),
+            ("another spelling of the address", 401),
+            ("no assistant", 401),
+            ("no decks", 403),
+        ],
+    )
+    def test_reaches_no_tool_and_names_the_document_and_the_scope(
+        self, db, clerk, existing_user, probe, server, kind, status
+    ):
+        token = self._issue(kind, db, clerk, existing_user)
+
+        for method, params in (
+            ("tools/call", {"name": "probe", "arguments": {}}),
+            ("tools/list", {}),
+            ("initialize", {}),
+        ):
+            response = _post(server, method, token, params)
+            assert response.status_code == status, response.text
+            header = response.headers["www-authenticate"]
+            assert f'resource_metadata="{ORIGIN}{DOCUMENT_PATH}"' in header
+            assert header.endswith(', scope="decks"')
+        assert probe == []
+
+    def test_one_without_oat_is_refused_by_the_real_check_with_no_request(
+        self, monkeypatch, probe, server
+    ):
+        from app.clerk_oauth import read_proof
+
+        def no_request(*args, **kwargs):
+            raise AssertionError("a request was sent")
+
+        monkeypatch.setattr("app.clerk_oauth.clerk_request", no_request)
+        monkeypatch.setattr(assistant_service, "read_proof", read_proof)
+
+        assert _post(server, "tools/list", "not-a-proof").status_code == 401
+
+    @pytest.mark.parametrize("method", ["GET", "DELETE", "PUT"])
+    def test_every_method_is_refused_without_a_proof(self, server, method):
+        assert server.request(method, MCP_PATH).status_code == 401
+
+
+class TestAProofAdmitted:
+    def test_is_kept_before_the_tool_runs(self, clerk, existing_user, probe, server):
+        token = clerk.issue("oat_1", existing_user)
+
+        assert _answer(server, token, "probe") == 1
+        assert probe == [existing_user.id]
+
+    def test_clerk_is_asked_on_every_call(self, clerk, existing_user, probe, server):
+        token = clerk.issue("oat_1", existing_user)
+        _answer(server, token, "probe")
+        _answer(server, token, "probe")
+        assert clerk.asked == ["oat_1", "oat_1"]
+
+        del clerk.proofs["oat_1"]
+        assert _post(server, "tools/list", token).status_code == 401
+
+    def test_each_call_runs_as_its_own_proofs_user(
+        self, clerk, existing_user, other_user, probe, server
+    ):
+        mine, theirs = clerk.issue("oat_1", existing_user), clerk.issue("oat_2", other_user)
+
+        for token in (mine, theirs, mine):
+            _answer(server, token, "probe")
+
+        assert probe == [existing_user.id, other_user.id, existing_user.id]
+
+
+@pytest.mark.parametrize("host", ["evil.example", "localhost", "localhost:9999", "127.0.0.1:8000"])
+def test_another_host_is_answered_421_and_reaches_no_tool(
+    clerk, existing_user, probe, server, host
+):
+    token = clerk.issue("oat_1", existing_user)
+
+    call = _post(server, "tools/call", token, {"name": "probe", "arguments": {}}, Host=host)
+
+    assert call.status_code == 421
+    assert server.get(DOCUMENT_PATH, headers={"Host": host}).status_code == 421
+    assert probe == []
+
+
+def test_the_document_names_the_server_the_issuer_and_the_scope(server):
+    response = server.get(DOCUMENT_PATH)
+
+    assert response.status_code == 200
+    document = response.json()
+    assert document["resource"] == settings.assistants_url
+    assert document["authorization_servers"] == [settings.clerk_fapi_url]
+    assert document["scopes_supported"] == ["decks"]
+
+
+class TestReadingTools:
+    def test_list_decks_gives_the_users_decks_most_recently_worked_on_first(
+        self, client, act_as, clerk, existing_user, other_user, server
+    ):
+        act_as(other_user)
+        _make_deck(client, "Theirs")
+        act_as(existing_user)
+        older = _make_deck(client, "Older", ("chat", "cat"), ("chien", "dog"))
+        newer = _make_deck(client, "Newer")
+
+        assert _answer(server, clerk.issue("oat_1", existing_user), "list_decks") == [
+            {
+                "id": deck["id"],
+                "name": deck["name"],
+                "card_count": count,
+                "field_names": ["Word", "Meaning"],
+            }
+            for deck, count in ((newer, 0), (older, 2))
+        ]
+
+    def test_read_deck_gives_the_deck_whole(self, client, clerk, existing_user, server):
+        deck = _make_deck(client, "Animals", ("chat", "cat"), ("chien", ""))
+
+        answer = _answer(
+            server, clerk.issue("oat_1", existing_user), "read_deck", deck_id=deck["id"]
+        )
+
+        assert answer == {
+            "id": deck["id"],
+            "name": "Animals",
+            "fields": [
+                {"id": field["id"], "name": field["name"], "type": "text"}
+                for field in deck["field_defs"]
+            ],
+            "cards": [{"id": card["id"], "values": card["values"]} for card in deck["cards"]],
+        }
+        word, meaning = (field["id"] for field in deck["field_defs"])
+        assert answer["cards"][0]["values"] == {word: "chien", meaning: ""}
+
+    def test_a_value_the_database_lacks_reads_as_empty(
+        self, db, client, clerk, existing_user, server
+    ):
+        from app.models.card_field_value import CardFieldValue
+
+        deck = _make_deck(client, "Animals", ("chat", "cat"))
+        [card] = deck["cards"]
+        meaning = deck["field_defs"][1]["id"]
+        db.delete(db.get(CardFieldValue, (uuid.UUID(card["id"]), uuid.UUID(meaning))))
+        db.commit()
+
+        answer = _answer(
+            server, clerk.issue("oat_1", existing_user), "read_deck", deck_id=deck["id"]
+        )
+
+        assert answer["cards"][0]["values"][meaning] == ""
+
+    def test_another_users_deck_reads_as_one_that_does_not_exist(
+        self, client, act_as, clerk, existing_user, other_user, server
+    ):
+        act_as(other_user)
+        theirs = _make_deck(client, "Theirs")["id"]
+        token = clerk.issue("oat_1", existing_user)
+
+        for deck_id in (theirs, str(uuid.uuid4())):
+            assert _refusal(server, token, "read_deck", deck_id=deck_id) == {
+                "message": "Deck not found",
+                "id": deck_id,
+            }
+
+    def test_neither_writes_anything(self, client, clerk, existing_user, server):
+        deck = _make_deck(client, "Animals", ("chat", "cat"))
+        token = clerk.issue("oat_1", existing_user)
+
+        _answer(server, token, "list_decks")
+        _answer(server, token, "read_deck", deck_id=deck["id"])
+
+        assert client.get(f"/api/decks/{deck['id']}").json() == deck
+
+
+def test_every_tool_listed_is_registered_with_a_step_its_description_ends_with(
+    clerk, existing_user, server
+):
+    response = _post(server, "tools/list", clerk.issue("oat_1", existing_user))
+
+    listed = {tool["name"]: tool for tool in response.json()["result"]["tools"]}
+    assert listed.keys() == TOOLS.keys()
+    assert {"list_decks", "read_deck"} <= listed.keys()
+    words = {"read": "Read", "make": "Make", "change": "Change", "delete": "Delete"}
+    for name, tool in listed.items():
+        step = TOOLS[name].step
+        assert isinstance(step, AssistantStep)
+        assert tool["description"].endswith(f'Needs the step "{words[step.value]}".')
+        assert not {"db", "user_id"} & tool["inputSchema"]["properties"].keys()
+
+
+class TestRefusals:
+    @pytest.fixture
+    def raising(self, tools):
+        """Offers a tool `raises` on "Make" that raises what the returned function is given."""
+        raised: list[Exception] = []
+        ran: list[bool] = []
+
+        @assistant_tool(AssistantStep.make)
+        def raises(db: Session, user_id: uuid.UUID, count: int = 0) -> int:
+            """Raises."""
+            ran.append(True)
+            raise raised[-1]
+
+        raised.append(AssertionError("no error was given"))
+        raises.ran = ran
+        raises.error = raised.append
+        return raises
+
+    def test_a_step_too_low_names_both_steps_and_the_tool_does_not_run(
+        self, db, clerk, existing_user, raising, server
+    ):
+        token = clerk.issue("oat_1", existing_user)
+        assert _post(server, "tools/list", token).status_code == 200
+        _set_step(db, AssistantStep.read)
+
+        assert _refusal(server, token, "raises") == {
+            "code": "step_too_low",
+            "needed": "make",
+            "held": "read",
+        }
+        assert raising.ran == []
+
+    @pytest.mark.parametrize(
+        "error, refusal",
+        [
+            (Refusal("a_code", "words"), {"code": "a_code", "message": "words"}),
+            (ValueError("plain words"), {"message": "plain words"}),
+            (
+                ThingNotFound("Card", uuid.UUID(int=1)),
+                {"message": "Card not found", "id": str(uuid.UUID(int=1))},
+            ),
+        ],
+        ids=["refusal", "value_error", "thing_not_found"],
+    )
+    def test_each_refusal_ends_in_one_json_object(
+        self, clerk, existing_user, raising, server, error, refusal
+    ):
+        raising.error(error)
+
+        assert _refusal(server, clerk.issue("oat_1", existing_user), "raises") == refusal
+
+    def test_arguments_that_do_not_fit_give_a_message_alone(
+        self, clerk, existing_user, raising, server
+    ):
+        token = clerk.issue("oat_1", existing_user)
+
+        for tool, arguments in (("read_deck", {"deck_id": "x"}), ("raises", {"count": "many"})):
+            refusal = _refusal(server, token, tool, **arguments)
+            assert refusal.keys() == {"message"}
+            assert next(iter(arguments)) in refusal["message"]
+        assert raising.ran == []
+
+    def test_a_crash_tells_the_assistant_nothing(self, clerk, existing_user, raising, server):
+        token = clerk.issue("oat_1", existing_user)
+        with pytest.raises(ValueError) as invalid:
+            DeckWhole.model_validate({})
+
+        for error in (RuntimeError("secret"), LookupError("secret"), invalid.value):
+            raising.error(error)
+            result = _call(server, token, "raises")
+            assert result["isError"]
+            assert [c["text"] for c in result["content"]] == ["Error executing tool raises"]
+
+    def test_an_assistant_gone_since_the_proof_check_is_a_crash_and_its_next_call_401(
+        self, clerk, existing_user, monkeypatch, server
+    ):
+        token = clerk.issue("oat_1", existing_user)
+        real = assistants_server.require_step
+
+        def disconnect_then_require(db, caller, needed):
+            with Session(engine) as other:
+                other.delete(other.get(Assistant, caller.assistant_id))
+                other.commit()
+            real(db, caller, needed)
+
+        monkeypatch.setattr(assistants_server, "require_step", disconnect_then_require)
+        result = _call(server, token, "list_decks")
+
+        assert [c["text"] for c in result["content"]] == ["Error executing tool list_decks"]
+        assert _post(server, "tools/list", token).status_code == 401
+
+
+def test_the_app_started_twice_answers_each_time(client, clerk, existing_user):
+    token = clerk.issue("oat_1", existing_user)
+
+    for _ in range(2):
+        with TestClient(app, base_url=ORIGIN) as server:
+            assert _answer(server, token, "list_decks") == []
+
+
+def test_starting_the_app_leaves_the_processs_logging_as_it_was(client, monkeypatch):
+    root_logger = logging.getLogger()
+    # The library adds its handler only where there is none, and pytest has its own there.
+    monkeypatch.setattr(root_logger, "handlers", [])
+    level = root_logger.level
+
+    with TestClient(app, base_url=ORIGIN):
+        assert root_logger.handlers == []
+        assert root_logger.level == level
+
+
+def test_no_token_is_logged(clerk, existing_user, server, caplog):
+    caplog.set_level("DEBUG")
+    _answer(server, clerk.issue("oat_secret", existing_user), "list_decks")
+    _post(server, "tools/list", clerk.issue("oat_secret", existing_user, addresses=["https://x/"]))
+    _call(server, clerk.issue("oat_secret", existing_user), "read_deck", deck_id=str(uuid.uuid4()))
+
+    assert "oat_secret" not in caplog.text

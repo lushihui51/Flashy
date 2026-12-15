@@ -3,6 +3,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.assistants_server import add_assistants_server, assistants_lifespan
 from app.config import settings
 from app.database import SessionDep
 from app.frontend import add_frontend
@@ -19,7 +20,7 @@ from app.routers.api.run import router as api_run_router
 # FastAPI's own pages are turned off because they would stand outside /api, where a test
 # allows only the routes it names; app.openapi() still builds the schema the frontend's
 # types are generated from (ADR 145).
-app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=assistants_lifespan)
 app.include_router(api_deck_router, prefix="/api")
 app.include_router(api_field_def_router, prefix="/api")
 app.include_router(api_card_router, prefix="/api")
@@ -29,6 +30,7 @@ app.include_router(api_run_router, prefix="/api")
 app.include_router(api_home_router, prefix="/api")
 app.include_router(api_account_router, prefix="/api")
 app.include_router(api_health_router, prefix="/api")
+add_assistants_server(app)
 
 # The folder `npm run build` writes. Where none is built, as in development, the app
 # serves its own routes alone, and the frontend's own server serves the pages (ADR 144).

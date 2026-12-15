@@ -8,12 +8,25 @@ from collections.abc import Callable, Iterable
 from fastapi import APIRouter, FastAPI
 from fastapi.dependencies.models import Dependant
 
+from app.assistants_server import (
+    ASSISTANTS_ROUTE_NAME,
+    DOCUMENT_PATH,
+    DOCUMENT_ROUTE_NAME,
+    MCP_PATH,
+)
 from app.dependencies import CurrentUserDep, ViewerDep, get_current_app_user, get_viewer
 from app.frontend import FRONTEND_ROUTE_NAME
 from app.main import app
 
 HEALTH_PATH = "/api/health"
 FRONTEND_PATH = "/{path:path}"
+
+# Each route the app may have outside /api, by name and path.
+ROUTES_OUTSIDE_API = [
+    (FRONTEND_ROUTE_NAME, FRONTEND_PATH),
+    (ASSISTANTS_ROUTE_NAME, MCP_PATH),
+    (DOCUMENT_ROUTE_NAME, DOCUMENT_PATH),
+]
 
 
 def _calls(dependant: Dependant | None) -> set[Callable]:
@@ -62,15 +75,12 @@ def _others_without_current_user(routes: Iterable) -> list[str]:
     ]
 
 
-def _serves_the_frontend(route) -> bool:
-    return getattr(route, "name", None) == FRONTEND_ROUTE_NAME and route.path == FRONTEND_PATH
-
-
 def _outside_api(routes: Iterable) -> list[str]:
     return [
         f"{type(route).__name__} {getattr(route, 'path', None)}"
         for route in routes
-        if not _under_api(route) and not _serves_the_frontend(route)
+        if not _under_api(route)
+        and (getattr(route, "name", None), getattr(route, "path", None)) not in ROUTES_OUTSIDE_API
     ]
 
 
@@ -94,10 +104,13 @@ def test_health_resolves_no_user():
     assert get_current_app_user not in calls
 
 
-def test_the_only_route_outside_api_serves_the_frontend():
-    """A route outside /api would be checked by neither rule above. The one that serves
-    the frontend's files reads no user's data, and stands in the table only where a
-    built frontend exists."""
+def test_every_route_outside_api_is_on_the_list():
+    """A route outside /api is checked by neither rule above, so each is on
+    ROUTES_OUTSIDE_API or fails here. A route joins the list only if it gives out no user's
+    data, as the frontend's files and the assistants' server's document do not, or if a test
+    of its own shows that it refuses every caller it should, as test_assistants_server.py
+    does for the assistants' server. The frontend's route stands in the table only where a
+    built frontend exists. (ADR 145)"""
     assert _outside_api(app.routes) == []
 
 
@@ -129,7 +142,9 @@ def test_the_guard_finds_each_kind_of_offending_route():
     bad.mount("/api/files", FastAPI())
     bad.add_api_route("/page", open_read, name=FRONTEND_ROUTE_NAME)
     bad.add_api_route(FRONTEND_PATH, open_read, name="catch_all")
-    bad.add_api_route(FRONTEND_PATH, open_read, name=FRONTEND_ROUTE_NAME)
+    bad.add_api_route(MCP_PATH, open_read, name="another_server")
+    for name, path in ROUTES_OUTSIDE_API:
+        bad.add_api_route(path, open_read, name=name)
 
     assert _gets_without_viewer(bad.routes) == [
         "/api/open-read ['GET']",
@@ -147,4 +162,5 @@ def test_the_guard_finds_each_kind_of_offending_route():
         "Route /redoc",
         "APIRoute /page",
         "APIRoute /{path:path}",
+        "APIRoute /mcp",
     ]
