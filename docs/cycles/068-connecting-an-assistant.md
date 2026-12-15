@@ -1,6 +1,6 @@
 # 068 — Connecting an assistant
 
-Waits for: 065, its `settings.assistants_url`, its server at `/mcp`, and the vocabulary's row "Connecting an AI assistant", which holds every word of the sheet; 066, its `SettingsPage`, its `frontend/src/api/assistant.ts`, its query key `['assistants']`, its `AssistantsRead`, and `docs/vocabulary.md`, which it shares.
+Waits for: 065, its `settings.assistants_url`, its `read_proof` and `read_client`, its server at `/mcp` with the tool `list_decks`, and the vocabulary's row "Connecting an AI assistant", which holds every word of the sheet; 066, its `SettingsPage`, its `frontend/src/api/assistant.ts`, its query key `['assistants']`, its `AssistantsRead`, and `docs/vocabulary.md`, which it shares.
 
 Canvas: https://claude.ai/artifact/2kceqCuV2VX3KDfY9S4PJM
 
@@ -149,6 +149,7 @@ export default function ConnectSheet(props: ConnectSheetProps): ReactNode;
 ```
 
 - The sheet must hold, in order: its heading "Connect an assistant"; the address in a pale box that cannot be changed, beside a yellow "Copy"; the numbered steps "In the AI assistant of your choice, add Flashy with this address." and "Log in to Flashy and approve."; and "Where to add it:", followed on the same line by "Claude" then "ChatGPT", each a white pill with an arrow pointing up and right, as drawings 63 and 64 draw them.
+- An address wider than its box must wrap onto further lines, broken anywhere, with the box as tall as its lines, so the whole address stays in view; "Copy" must move beneath the box when there is no room beside it. The line "Where to add it:" and its two links must wrap onto further lines the same way. At a 16px root, where they fit, they stand as drawings 63 and 64 draw them.
 - The address must come from `GET /api/assistants` and from nowhere else. Until it has loaded, its box must be empty and a press on "Copy" must do nothing.
 - A press on "Copy" must copy the address, and the button must read "Copied ✓" for as long as `DeckEditor` shows "Saved ✓", then "Copy" again. Where the browser refuses the copy or has no clipboard to give, the button must keep reading "Copy" and the address must be selected in its box, so the user can copy it by hand.
 - "Claude" must open `https://support.claude.com/en/articles/11175166` and "ChatGPT" `https://help.openai.com/en/articles/12584461`, each in a new tab with `rel="noreferrer"`, with the sheet left open beneath. The two must stand in one list in `ConnectSheet.tsx`. The builder must open both: where one does not lead to that maker's own page on adding a service by its address, the builder must take the maker's page that does and name it in the Debrief.
@@ -168,7 +169,7 @@ export default function ConnectSheet(props: ConnectSheetProps): ReactNode;
 
 - In `frontend/src/components/settings/ConnectSheet.test.tsx`, cases pass that assert: the sheet's words in order; the address in a read-only box; "Copy" writes the address to the clipboard, reads "Copied ✓" and then "Copy" again; a refused copy leaves "Copy" and the address selected; and each link's address, its new tab and its `rel`.
 - In `frontend/src/pages/SettingsPage.test.tsx`, cases pass that assert: the button stands with no assistant, with one, while the list loads and when it will not load; with the sheet open, a list read again with a new assistant closes it and shows the assistant, one with the same assistants leaves it open, and one that lost an assistant leaves it open; and no read follows on the interval once the sheet is closed.
-- In headless Chromium against localhost:5173, as a user, at 390 by 844 and at 1440 by 900: the sheet opens over Settings as drawing 63 draws it; "Copy" puts on the clipboard the `assistants_url` the API answers; a row for the user put into `assistant` by hand, under a name none of their assistants has, closes the sheet within five seconds and shows the assistant first; and at a 24px root nothing in the sheet scrolls sideways. As a guest, at both sizes, the sheet opens with the same words. The builder saves a screenshot of the sheet at 390 by 844 and names its path in the Debrief.
+- In headless Chromium against localhost:5173, as a user, at 390 by 844 and at 1440 by 900: the sheet opens over Settings as drawing 63 draws it; "Copy" puts on the clipboard the `assistants_url` the API answers; a row for the user put into `assistant` by hand, under a name none of their assistants has, closes the sheet within five seconds and shows the assistant first; and at a 24px root nothing in the sheet scrolls sideways, the address's box included, and the whole address is in view. As a guest, at both sizes, the sheet opens with the same words. The builder saves a screenshot of the sheet at 390 by 844 and names its path in the Debrief.
 
 **Debrief**
 
