@@ -36,6 +36,7 @@ You need [uv](https://docs.astral.sh/uv/), Node.js (LTS), PostgreSQL 16 and a [C
    VITE_CLERK_PUBLISHABLE_KEY=pk_test_...
    CLERK_FAPI_URL=https://your-instance.clerk.accounts.dev
    CLERK_SECRET_KEY=sk_test_...
+   ASSISTANTS_URL=http://localhost:8000/mcp
    ```
 
 3. Create `frontend/.env` with `VITE_CLERK_PUBLISHABLE_KEY=pk_test_...`.

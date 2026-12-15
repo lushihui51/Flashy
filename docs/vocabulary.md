@@ -22,6 +22,8 @@ This file gives the words for every concept Flashy shows, every act on it and ev
 | App | Confirming an account's deletion | "Delete your account?" | Account sheet's delete confirm | — |
 | App | What deleting an account takes | "Your decks, cards, practices and runs will be gone, with your mastery. This can't be undone." | Account sheet's delete confirm | — |
 | App | The signed-in user | "Account"; "Account menu for <name>", spoken | Top bar; Account sheet | `app_user`; `AppUser`; `AccountSheet` |
+| App | Connecting an AI assistant | "Connect an assistant", as the sheet's heading; Flashy's address, in a box that cannot be changed; "Copy"; "Copied ✓", for a moment after a press; "In the AI assistant of your choice, add Flashy with this address." and "Log in to Flashy and approve.", as numbered steps; "Where to add it:", then "Claude" and "ChatGPT", each a link to that assistant's own help page | Not shown yet | `/mcp`; `assistants_url` |
+| App | What approving an AI assistant lets it reach | "Your decks and cards. A new assistant can read them and make new ones, and you change how far it goes in Flashy's Settings." | The sign-in service's window where a user approves an AI assistant | `decks` |
 | App | The example library a guest is shown | — | — | `ViewerDep`; `get_viewer`; `db_read_example_app_user`; `useViewer` |
 | App | Telling a guest they are looking at an example | "This is an example. Log in to use all of Flashy." | A banner across the top of every page, while not logged in | `ExampleBanner` |
 | App | Telling a guest to log in | the whole screen dimmed but for the banner and "Log in" | Over every page, after a guest presses something that would change the example library | `GuestScrim`; `useWriteGuard` |

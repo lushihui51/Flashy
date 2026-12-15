@@ -28,7 +28,7 @@ Judgement: On the dev servers, with `DEV_AUTH_USER_ID` and `VITE_DEV_AUTH` comme
 
 **Status**
 
-- [ ]
+- [x]
 
 **Goal**
 
@@ -148,7 +148,15 @@ Guidance: each occasion can be a function that takes the client and the proofs i
 
 **Debrief**
 
-None.
+- `uv run pytest tests/api_tests/test_clerk_oauth.py tests/api_tests/test_clerk_approvals.py tests/api_tests/test_config.py -q` prints `45 passed`. `test_clerk_oauth.py` holds every case its line names.
+- `test_clerk_approvals.py` holds its four cases: `test_a_production_key_is_refused_with_no_request`, `test_a_disagreeing_occasion_is_printed_and_the_later_ones_still_run`, `test_a_closed_stdin_ends_the_run_at_the_first_approval_and_deletes_every_client` and `test_expired_refuses_a_file_less_than_25_hours_old_with_no_request`. Others drive all thirteen occasions, `--keep` and `--expired` against a fake Clerk that does what Flashy relies on, and check that no token is printed. They show that the script judges as the file says, not what Clerk does.
+- `uv run python -m app.scripts.clerk_approvals < /dev/null`, against the development instance, printed occasion 1 as `AGREES`, the first address to open and the other twelve as `NOT RUN`, and exited 1. A search at Clerk for the script's clients then found none. Ctrl-C at the first approval, pressed twice, also left none.
+- The engineer ran the script whole against the development instance: occasions 1 to 12 were printed as `AGREES`. Occasion 5 ended at the client's own address with `invalid_scope` and no window; in occasion 9, the other proof of the ended approval was answered 204. Occasion 13 was printed as `NOT RUN`, the user's email address having been typed where the id was asked for; the prompt now shows the id to type. The engineer then ran `check_user_deleted`, the function of occasion 13, alone: with the user deleted, the proof was not confirmed, the refresh was answered 400, and it agreed. So every occasion has agreed, and no one run has yet exited 0.
+- `uv run pytest tests/api_tests/test_config.py` passes: `1 passed`.
+- The full `uv run pytest` has one failure, `test_every_cited_record_is_active`, which fails the same without this task: `frontend/src/components/shell/GuestScrim.tsx` cites ADR 134, superseded by ADR 151. The file is outside this task's Files, and cycle 068 changes it.
+- Departures from guidance: the redirect address is `http://localhost:47813/callback`, since browsers refuse to open port 9. The occasions are functions of one `Run`, which holds what an earlier occasion leaves for a later one. The tests replace `httpx.request`, beneath both `clerk_request` and the script's own `instance_request`, so that "no request sent" covers every request.
+- Choices the file left open: occasions 3 and 4 agree only when the proof holds `decks` and nothing else but `offline_access`, which Clerk adds to every client (ADR 147). Occasion 5 disagrees when the browser ended at the sign-in page, since a logged-out browser shows no window either. Occasion 13 skips, and deletes nobody, when the approving user is the one of occasion 2. `--keep` refuses a path that exists.
+- To read: `check_user_deleted` in `app/scripts/clerk_approvals.py`, which deletes a user at Clerk, for the two checks before it does.
 
 ### T2 — The tables of assistants and their proofs
 
