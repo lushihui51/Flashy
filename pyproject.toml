@@ -14,6 +14,7 @@ version = "0.1.0"
 dependencies = [
     "alembic>=1.18.5",
     "fastapi[standard]>=0.110",
+    "mcp>=2.3.0,<3",
     "psycopg2-binary>=2.9.12",
     "pyjwt[crypto]>=2.13.0",
     "sqlmodel>=0.0.38",

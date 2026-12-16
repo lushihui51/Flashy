@@ -2,7 +2,7 @@
 
 ## Status
 
-Active
+Superseded by PDR 082 and PDR 083
 
 ## Context
 

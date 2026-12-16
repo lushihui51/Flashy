@@ -457,6 +457,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assistants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Assistants */
+        get: operations["get_assistants_api_assistants_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assistants/{assistant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Assistant
+         * @description Disconnects the assistant, whose next call is refused. 404 for an unknown or foreign
+         *     assistant.
+         */
+        delete: operations["delete_assistant_api_assistants__assistant_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Patch Assistant
+         * @description Moves the assistant to the step, which holds from its next call. 404 for an unknown or
+         *     foreign assistant.
+         */
+        patch: operations["patch_assistant_api_assistants__assistant_id__patch"];
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -483,6 +526,45 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AssistantRead
+         * @description A connected assistant as Settings lists it. Exactly one of `name` and `unnamed_number`
+         *     is set: an assistant that gave no name has its number and never what Clerk records for it.
+         */
+        AssistantRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string | null;
+            /** Unnamed Number */
+            unnamed_number: number | null;
+            step: components["schemas"]["AssistantStep"];
+            /**
+             * Connected Day
+             * Format: date
+             */
+            connected_day: string;
+        };
+        /**
+         * AssistantStep
+         * @description How far a connected assistant may go. Each step includes every one above it here.
+         * @enum {string}
+         */
+        AssistantStep: "read" | "make" | "change" | "delete";
+        /** AssistantUpdate */
+        AssistantUpdate: {
+            step: components["schemas"]["AssistantStep"];
+        };
+        /** AssistantsRead */
+        AssistantsRead: {
+            /** Assistants Url */
+            assistants_url: string;
+            /** Assistants */
+            assistants: components["schemas"]["AssistantRead"][];
+        };
         /**
          * BreakdownAttempt
          * @description One go at a card, by what it showed and what it asked.
@@ -2533,6 +2615,106 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_assistants_api_assistants_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-timezone"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantsRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_assistant_api_assistants__assistant_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-timezone"?: string | null;
+            };
+            path: {
+                assistant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_assistant_api_assistants__assistant_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-timezone"?: string | null;
+            };
+            path: {
+                assistant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantUpdate"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

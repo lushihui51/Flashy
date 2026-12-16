@@ -1,5 +1,5 @@
 import uuid
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 
 from sqlalchemy import delete, func
 from sqlalchemy.orm import selectinload
@@ -8,12 +8,6 @@ from sqlmodel import Session, col, select
 from app.models.card import Card
 from app.models.card_field_value import CardFieldValue
 from app.models.deck import Deck
-
-
-def _read_card_with_values(db: Session, card_id: uuid.UUID) -> Card | None:
-    return db.exec(
-        select(Card).where(Card.id == card_id).options(selectinload(Card.values))
-    ).first()
 
 
 def db_stage_create_card_field_values(
@@ -28,18 +22,12 @@ def db_stage_create_card_field_values(
 def db_stage_create_card(db: Session, deck_id: uuid.UUID, values: dict[uuid.UUID, str]) -> Card:
     """The card is flushed so its id exists for the value rows, which are added but not
     flushed. The returned card does not have `values` loaded; a caller that needs them
-    reads the card back after its own commit, as db_create_card does."""
+    reads the card back after its own commit."""
     card = Card(deck_id=deck_id)
     db.add(card)
     db.flush()
     db_stage_create_card_field_values(db, card.id, values)
     return card
-
-
-def db_create_card(db: Session, deck_id: uuid.UUID, values: dict[uuid.UUID, str]) -> Card:
-    card = db_stage_create_card(db, deck_id, values)
-    db.commit()
-    return _read_card_with_values(db, card.id)
 
 
 def db_read_card(db: Session, card_id: uuid.UUID, user_id: uuid.UUID) -> Card | None:
@@ -49,6 +37,20 @@ def db_read_card(db: Session, card_id: uuid.UUID, user_id: uuid.UUID) -> Card | 
         .where(Card.id == card_id, Deck.user_id == user_id)
         .options(selectinload(Card.values))
     ).first()
+
+
+def db_read_cards(
+    db: Session, card_ids: Collection[uuid.UUID], user_id: uuid.UUID
+) -> list[Card]:
+    """Those of the cards that are the user's, `values` loaded, in no particular order."""
+    return list(
+        db.exec(
+            select(Card)
+            .join(Deck, Deck.id == Card.deck_id)
+            .where(col(Card.id).in_(card_ids), Deck.user_id == user_id)
+            .options(selectinload(Card.values))
+        ).all()
+    )
 
 
 def db_read_card_for_deck(db: Session, card_id: uuid.UUID, deck_id: uuid.UUID) -> Card | None:
@@ -102,7 +104,7 @@ def db_read_cards_with_values_for_deck(db: Session, deck_id: uuid.UUID) -> list[
 
 
 def db_read_cards_with_values(db: Session, card_ids: Collection[uuid.UUID]) -> list[Card]:
-    """Unscoped: the caller has already ownership-checked the run these cards came
+    """Unscoped: the caller has already ownership-checked these cards, or the run they came
     from. In no particular order."""
     return list(
         db.exec(
@@ -111,16 +113,17 @@ def db_read_cards_with_values(db: Session, card_ids: Collection[uuid.UUID]) -> l
     )
 
 
-def db_update_card_values(db: Session, card: Card, values: dict[uuid.UUID, str]) -> Card:
+def db_stage_update_card_values(
+    db: Session, card: Card, values: Mapping[uuid.UUID, str]
+) -> None:
+    """Writes these values of the card and leaves its others, with no flush. `card.values` does
+    not show a value the card had no row for until the card is read again after a commit."""
     existing = {v.field_def_id: v for v in card.values}
     for field_def_id, value in values.items():
         if field_def_id in existing:
             existing[field_def_id].value = value
-            db.add(existing[field_def_id])
         else:
             db.add(CardFieldValue(card_id=card.id, field_def_id=field_def_id, value=value))
-    db.commit()
-    return _read_card_with_values(db, card.id)
 
 
 def db_read_owned_card_ids(

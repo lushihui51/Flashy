@@ -104,6 +104,7 @@ READ_REQUESTS = {
     "/api/runs/{run_id}/state": lambda lib: f"/api/runs/{lib['run_id']}/state",
     "/api/runs/{run_id}/breakdown": lambda lib: f"/api/runs/{lib['completed_run_id']}/breakdown",
     "/api/home": lambda lib: "/api/home",
+    "/api/assistants": lambda lib: "/api/assistants",
 }
 
 

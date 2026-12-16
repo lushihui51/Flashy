@@ -33,6 +33,7 @@ jobs:
       VITE_CLERK_PUBLISHABLE_KEY: pk_test_ci_placeholder
       CLERK_FAPI_URL: https://ci-placeholder.clerk.accounts.dev
       CLERK_SECRET_KEY: sk_test_ci_placeholder
+      ASSISTANTS_URL: http://localhost:8000/mcp
     steps:
       - uses: actions/checkout@v7
 

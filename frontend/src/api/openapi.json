@@ -2632,6 +2632,217 @@
         }
       }
     },
+    "/api/assistants": {
+      "get": {
+        "tags": [
+          "Assistant"
+        ],
+        "summary": "Get Assistants",
+        "operationId": "get_assistants_api_assistants_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-timezone",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Timezone"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantsRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/assistants/{assistant_id}": {
+      "patch": {
+        "tags": [
+          "Assistant"
+        ],
+        "summary": "Patch Assistant",
+        "description": "Moves the assistant to the step, which holds from its next call. 404 for an unknown or\nforeign assistant.",
+        "operationId": "patch_assistant_api_assistants__assistant_id__patch",
+        "parameters": [
+          {
+            "name": "assistant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Assistant Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-timezone",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Timezone"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Assistant"
+        ],
+        "summary": "Delete Assistant",
+        "description": "Disconnects the assistant, whose next call is refused. 404 for an unknown or foreign\nassistant.",
+        "operationId": "delete_assistant_api_assistants__assistant_id__delete",
+        "parameters": [
+          {
+            "name": "assistant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Assistant Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-timezone",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Timezone"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/health": {
       "get": {
         "tags": [
@@ -2661,6 +2872,99 @@
   },
   "components": {
     "schemas": {
+      "AssistantRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "unnamed_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unnamed Number"
+          },
+          "step": {
+            "$ref": "#/components/schemas/AssistantStep"
+          },
+          "connected_day": {
+            "type": "string",
+            "format": "date",
+            "title": "Connected Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "unnamed_number",
+          "step",
+          "connected_day"
+        ],
+        "title": "AssistantRead",
+        "description": "A connected assistant as Settings lists it. Exactly one of `name` and `unnamed_number`\nis set: an assistant that gave no name has its number and never what Clerk records for it."
+      },
+      "AssistantStep": {
+        "type": "string",
+        "enum": [
+          "read",
+          "make",
+          "change",
+          "delete"
+        ],
+        "title": "AssistantStep",
+        "description": "How far a connected assistant may go. Each step includes every one above it here."
+      },
+      "AssistantUpdate": {
+        "properties": {
+          "step": {
+            "$ref": "#/components/schemas/AssistantStep"
+          }
+        },
+        "type": "object",
+        "required": [
+          "step"
+        ],
+        "title": "AssistantUpdate"
+      },
+      "AssistantsRead": {
+        "properties": {
+          "assistants_url": {
+            "type": "string",
+            "title": "Assistants Url"
+          },
+          "assistants": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantRead"
+            },
+            "type": "array",
+            "title": "Assistants"
+          }
+        },
+        "type": "object",
+        "required": [
+          "assistants_url",
+          "assistants"
+        ],
+        "title": "AssistantsRead"
+      },
       "BreakdownAttempt": {
         "properties": {
           "run_card_id": {

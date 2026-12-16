@@ -24,6 +24,15 @@ def db_read_deck(db: Session, deck_id: uuid.UUID, user_id: uuid.UUID) -> Deck | 
     return db.exec(select(Deck).where(Deck.id == deck_id, Deck.user_id == user_id)).first()
 
 
+def db_read_decks(
+    db: Session, deck_ids: Collection[uuid.UUID], user_id: uuid.UUID
+) -> list[Deck]:
+    """Those of the decks that are the user's, in no particular order."""
+    return list(
+        db.exec(select(Deck).where(col(Deck.id).in_(deck_ids), Deck.user_id == user_id)).all()
+    )
+
+
 def db_read_deck_ids(db: Session, user_id: uuid.UUID) -> list[uuid.UUID]:
     """The ids of every deck of the user."""
     return list(db.exec(select(Deck.id).where(Deck.user_id == user_id)).all())

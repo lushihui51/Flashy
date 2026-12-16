@@ -16,6 +16,7 @@ import PracticeCreatePage from 'src/pages/PracticeCreatePage';
 import PracticeDetailsPage from 'src/pages/PracticeDetailsPage';
 import PracticeEditPage from 'src/pages/PracticeEditPage';
 import RunPage from 'src/pages/RunPage';
+import SettingsPage from 'src/pages/SettingsPage';
 import DeckBoardPage from 'src/pages/DeckBoardPage';
 import DeckDetailPage from 'src/pages/DeckDetailPage';
 import DeckEditor from 'src/components/library/DeckEditor';
@@ -45,6 +46,7 @@ export const appRoutes = createRoutesFromElements(
       <Route path="/cards/:cardId/edit" element={<CardStandaloneForm mode="edit" />} />
       <Route path="/about" element={<AboutPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
+      <Route path="/settings" element={<SettingsPage />} />
       <Route path="*" element={<NotFoundPage />} />
     </Route>
   </Route>,

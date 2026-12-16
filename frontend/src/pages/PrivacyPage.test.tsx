@@ -14,8 +14,12 @@ const PARTS = [
     'What you make and do in Flashy: your decks, cards, practices and runs, every rating you give, and when you started your first run. And your time zone, so dates show in your own time.',
   ],
   [
+    'AI assistants',
+    'An AI assistant reaches your decks and cards only if you connect it, and only as far as you let it. What it reads goes to the company that runs it. What it does in Flashy counts as done by you. You can disconnect it in Settings at any time.',
+  ],
+  [
     'Who else has it',
-    "Flashy sells nothing, shares nothing and has no ads or tracking. Clerk holds your sign-in, and everything else is stored on Railway, the service that runs Flashy's server.",
+    "Flashy sells nothing, shares nothing you don't share yourself, and has no ads or tracking. Clerk holds your sign-in, and everything else is stored on Railway, the service that runs Flashy's server.",
   ],
   [
     'Deleting it',

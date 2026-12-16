@@ -107,12 +107,15 @@ def other_user(db):
 
 
 @pytest.fixture()
-def client(init_db, existing_user):
+def client(init_db, existing_user, monkeypatch):
     """Requests through this client are authenticated as existing_user by default —
     real Clerk token verification is bypassed via overrides of get_current_app_user and
     get_viewer, the standard FastAPI testing pattern (same idea as get_session's override
-    above). Use act_as to make specific requests as a different user; a test of a guest's
-    request removes both overrides."""
+    above). The assistants' server and the handing back of a disconnected assistant's proofs
+    open sessions of their own, on the test engine too. Use act_as to make specific requests
+    as a different user; a test of a guest's request removes both overrides."""
+    monkeypatch.setattr("app.assistants_server.engine", engine)
+    monkeypatch.setattr("app.routers.api.assistant.engine", engine)
     app.dependency_overrides[get_current_app_user] = lambda: existing_user
     app.dependency_overrides[get_viewer] = lambda: existing_user
     with TestClient(app) as client:

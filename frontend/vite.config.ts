@@ -30,6 +30,8 @@ export default defineConfig({
     setupFiles: 'src/test/setup.ts',
     env: {
       VITE_API_BASE_URL: 'http://localhost:8000',
+      // The tests choose their own viewer, so the local switch must not choose one for them.
+      VITE_DEV_AUTH: '',
     },
   },
 });

@@ -120,6 +120,23 @@ describe('GuestScrim', () => {
     window.removeEventListener('keydown', passedOn);
   });
 
+  it('has the lit elements alone take presses beneath a modal dialog while open, and gives them back as they were', () => {
+    document.body.style.pointerEvents = 'none';
+    const { rerender } = render(<Harness open={false} onClose={() => {}} />);
+    const banner = screen.getByRole('status');
+    const logIn = screen.getByRole('button', { name: 'Log in' });
+    logIn.style.pointerEvents = 'inherit';
+
+    rerender(<Harness open onClose={() => {}} />);
+    expect([banner, logIn].map((element) => element.style.pointerEvents)).toEqual(['auto', 'auto']);
+    expect(screen.getByTestId('scrim').style.pointerEvents).toBe('auto');
+    expect(screen.getByRole('button', { name: 'Start run' }).style.pointerEvents).toBe('');
+
+    rerender(<Harness open={false} onClose={() => {}} />);
+    expect([banner, logIn].map((element) => element.style.pointerEvents)).toEqual(['', 'inherit']);
+    document.body.style.pointerEvents = '';
+  });
+
   it('adds its two listeners when it opens, keeps them through a re-render that hands it a new onClose, and removes them when it closes', () => {
     const added = vi.spyOn(document, 'addEventListener');
     const removed = vi.spyOn(document, 'removeEventListener');

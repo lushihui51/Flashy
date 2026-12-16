@@ -105,7 +105,7 @@ function LocationProbe() {
 /** Renders the summary at `entry`; `dimScreen` stands for the shell's dimming of the screen. */
 function renderBreakdown(entry = '/', dimScreen: () => void = () => {}) {
   return renderWithProviders(
-    <GuestScrimContext.Provider value={dimScreen}>
+    <GuestScrimContext.Provider value={{ dimmed: false, dimScreen, logIn: { current: null } }}>
       <RunBreakdown breakdown={breakdown()} runId="run1" />
       <LocationProbe />
     </GuestScrimContext.Provider>,

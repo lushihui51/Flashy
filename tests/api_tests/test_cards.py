@@ -157,6 +157,21 @@ class TestCardCRUD:
         )
         assert response.status_code == 422
 
+    def test_card_patch_refusals_word_for_word(self, client, existing_card, existing_field_defs):
+        unknown = sorted(str(uuid.uuid4()) for _ in range(2))
+        blank = {fd["id"]: " " for fd in existing_field_defs}
+
+        def patch(card_id, values):
+            response = client.patch(f"/api/cards/{card_id}", json={"values": values})
+            return response.status_code, response.json()["detail"]
+
+        assert patch(uuid.uuid4(), {}) == (404, "Card not found")
+        assert patch(existing_card["id"], blank) == (422, "card has no values")
+        assert patch(existing_card["id"], blank | dict.fromkeys(unknown, "v")) == (
+            422,
+            f"values references field id(s) not active on this deck: {unknown}",
+        )
+
     def test_delete_card(self, client, existing_card):
         response = client.delete(f"/api/cards/{existing_card['id']}")
         assert response.status_code == 204

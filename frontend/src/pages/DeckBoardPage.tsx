@@ -29,7 +29,7 @@ import { useLeaveForm } from 'src/lib/leaveForm';
 import { usePageTitle } from 'src/lib/pageTitle';
 import { internalReturnTo } from 'src/lib/returnTo';
 import { useViewParams } from 'src/lib/viewParams';
-import { useViewer, useWriteGuard } from 'src/lib/viewer';
+import { useUserGuard, useViewer } from 'src/lib/viewer';
 
 type DeckDetail = components['schemas']['DeckDetail'];
 
@@ -155,7 +155,7 @@ function DeckBoardBody({
   const [board, setBoard] = useState(() => boardFromConfig(deck.field_defs, config));
   const [problem, setProblem] = useState<BoardProblem | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const guard = useWriteGuard();
+  const guard = useUserGuard();
   // A board a user could change is greyed for a guest, with no line, and a press on it dims the
   // screen; a board no one can change reads as a user's.
   const guestOnly = useViewer() === 'guest' && readOnlyLine === null;

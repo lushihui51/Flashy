@@ -6,6 +6,8 @@ import uuid
 
 import pytest
 
+from app.models.assistant import Assistant
+
 
 @pytest.fixture
 def owned(client, existing_deck, existing_field_defs, existing_card):
@@ -130,6 +132,25 @@ class TestForeignResourcesAreNotFound:
             client.post(f"/api/run_cards/{current_card_id}/rate", json={"ratings": {}}).status_code
             == 404
         )
+
+    def test_assistant_endpoints(self, client, db, existing_user, other_user, act_as):
+        assistant = Assistant(user_id=existing_user.id, name="Claude")
+        db.add(assistant)
+        db.commit()
+        assistant_id = assistant.id
+        act_as(other_user)
+
+        for res in (
+            client.patch(f"/api/assistants/{assistant_id}", json={"step": "delete"}),
+            client.delete(f"/api/assistants/{assistant_id}"),
+        ):
+            assert res.status_code == 404
+            assert res.json() == {"detail": "Assistant not found"}
+        assert client.get("/api/assistants").json()["assistants"] == []
+
+        db.expire_all()
+        kept = db.get(Assistant, assistant_id)
+        assert (kept.user_id, kept.name, kept.step) == (existing_user.id, "Claude", "make")
 
     def test_list_endpoints_do_not_leak_across_users(self, client, other_user, act_as, owned):
         """Not a 404 case (lists aren't by-id), but the same invariant: the other

@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Column, Index, String, text
+from sqlalchemy import Column, Index, Integer, String, text
 from sqlmodel import DateTime, Field
 
 from app.models.base import AppModel, TimestampMixin
@@ -37,3 +37,8 @@ class AppUser(AppModel, TimestampMixin, table=True):
     # The server's instant of the user's first run, cut on any path; null until they
     # start one. It records that event, so it stays set whatever the user later deletes.
     first_run_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+    # The highest number given to one of the user's AI assistants that gave no name; 0 until
+    # one is given. It only ever rises, whatever the user disconnects.
+    last_unnamed_assistant_number: int = Field(
+        default=0, sa_column=Column(Integer, nullable=False, server_default="0")
+    )

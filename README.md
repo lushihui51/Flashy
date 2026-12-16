@@ -21,6 +21,7 @@ Flashcards for knowledge that doesn't fit on two sides of a card.
 - **Three layers.** Routers handle requests, services compose flows, and `app/database_ops/` holds every database statement. Each layer calls only the one below, and every query is scoped to the requesting user.
 - **Two ledgers.** Every rating is appended to a review log that is never rewritten. Mastery is a second ledger rebuilt from it by the same code that writes it live, so changing how mastery is scored is a rebuild, not a migration. All mastery arithmetic lives in `app/mastery/`.
 - **One deletion closure.** One service plans and carries out every deletion of a deck, field or card, so a confirm's counts and what is deleted always agree.
+- **One server for AI assistants.** An AI assistant a user connects reaches their decks and cards through one MCP server, in the API's process. It acts as that user, and goes only as far as they allow.
 
 ## Running it locally
 
@@ -36,11 +37,14 @@ You need [uv](https://docs.astral.sh/uv/), Node.js (LTS), PostgreSQL 16 and a [C
    VITE_CLERK_PUBLISHABLE_KEY=pk_test_...
    CLERK_FAPI_URL=https://your-instance.clerk.accounts.dev
    CLERK_SECRET_KEY=sk_test_...
+   ASSISTANTS_URL=http://localhost:8000/mcp
    ```
 
 3. Create `frontend/.env` with `VITE_CLERK_PUBLISHABLE_KEY=pk_test_...`.
 4. Backend: `uv sync`, `uv run alembic upgrade head`, `uv run fastapi dev`.
 5. Frontend, in `frontend/`: `npm ci`, `npm run dev`, then open http://localhost:5173.
+
+To try an AI assistant, point it at http://localhost:8000/mcp.
 
 Visitors who are not logged in see an example library. To make one, log in, build the library, then run `uv run python -m app.scripts.example_user detach <Clerk user id>` with that account's id.
 
@@ -48,7 +52,7 @@ Tests: `uv run pytest` in the root, and `npx vitest run` in `frontend/`.
 
 ## How it is deployed
 
-Each commit to `main` that passes CI deploys to Railway as one service, built from the `Dockerfile`, serving both the frontend and the API. The database is migrated before the new version goes live. Production's settings are the Railway service's variables, with a Clerk production instance of its own.
+Each commit to `main` that passes CI deploys to Railway as one service, built from the `Dockerfile`, serving the frontend, the API and the assistants' server. The database is migrated before the new version goes live. Production's settings are the Railway service's variables, with a Clerk production instance of its own.
 
 ## License
 

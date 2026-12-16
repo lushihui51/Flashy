@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, type Context } from 'react';
+import { createContext, useCallback, useContext, type Context, type RefObject } from 'react';
 import { useUser } from '@clerk/react';
 
 export type Viewer = 'loading' | 'guest' | 'user';
@@ -19,17 +19,32 @@ export function loadHomeAfresh(): void {
   window.location.replace('/');
 }
 
-/** Dims the screen for a guest. `AppShell` provides it; outside the shell it does nothing. */
-export const GuestScrimContext: Context<() => void> = createContext<() => void>(() => {});
+type GuestScrimState = {
+  /** Whether the screen is dimmed for a guest. */
+  dimmed: boolean;
+  /** Dims it. */
+  dimScreen: () => void;
+  /** "Log in" in the top bar, so a sheet can tell a press on it from any other outside the sheet. */
+  logIn: RefObject<HTMLElement | null>;
+};
 
-/** For a control that would write. The function it returns runs `write` while `useViewer()`
- * answers `user`; otherwise it dims the screen for a guest and runs nothing. */
-export function useWriteGuard(): (write: () => void) => void {
+/** The screen dimmed for a guest. `AppShell` provides it; outside the shell `dimmed` is false,
+ * `dimScreen` does nothing and `logIn` is empty. */
+export const GuestScrimContext: Context<GuestScrimState> = createContext<GuestScrimState>({
+  dimmed: false,
+  dimScreen: () => {},
+  logIn: { current: null },
+});
+
+/** For a control that does what only a user can, whether or not it writes. The function it returns
+ * runs `act` while `useViewer()` answers `user`; otherwise it dims the screen for a guest and runs
+ * nothing. */
+export function useUserGuard(): (act: () => void) => void {
   const viewer = useViewer();
-  const dimScreen = useContext(GuestScrimContext);
+  const { dimScreen } = useContext(GuestScrimContext);
   return useCallback(
-    (write: () => void) => {
-      if (viewer === 'user') write();
+    (act: () => void) => {
+      if (viewer === 'user') act();
       else dimScreen();
     },
     [viewer, dimScreen],

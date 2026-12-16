@@ -23,7 +23,7 @@ import { usePageTitle } from 'src/lib/pageTitle';
 import { pluralize } from 'src/lib/pluralize';
 import { returnAddressParams } from 'src/lib/returnTo';
 import { useViewParams } from 'src/lib/viewParams';
-import { useWriteGuard } from 'src/lib/viewer';
+import { useUserGuard } from 'src/lib/viewer';
 
 type RunState = components['schemas']['RunState'];
 type CurrentRunCard = components['schemas']['CurrentRunCard'];
@@ -108,7 +108,7 @@ export default function RunPage() {
 function ProgressLine({ runId, progress }: { runId: string; progress: RunProgress }) {
   const { params, setParams } = useViewParams();
   const queryClient = useQueryClient();
-  const guard = useWriteGuard();
+  const guard = useUserGuard();
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   const endMutation = useMutation({
@@ -261,7 +261,7 @@ function RunCardView({ runId, currentCard }: { runId: string; currentCard: Curre
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const guard = useWriteGuard();
+  const guard = useUserGuard();
 
   // The place in the URL belongs to this card only when tagged with it; one left by an
   // earlier card reads as nothing.
@@ -295,8 +295,8 @@ function RunCardView({ runId, currentCard }: { runId: string; currentCard: Curre
     setParams(next);
   };
 
-  // Not guarded: a chosen rating goes only to the address and sends nothing, so a guest
-  // chooses one as a user does; "Next card" is the write (ADR 134).
+  // Not guarded: a chosen rating goes only to the address, so a guest chooses one as a user
+  // does; "Next card" is what only a user can do (ADR 151).
   const rate = (fieldDefId: string, rating: number) => {
     const next = new URLSearchParams(params);
     next.set(`${RATING_PARAM_PREFIX}${fieldDefId}`, String(rating));

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Outlet, ScrollRestoration, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import TopBar from 'src/components/shell/TopBar';
@@ -31,6 +31,11 @@ export default function AppShell() {
   const [dimmedAt, setDimmedAt] = useState<string | null>(null);
   if (dimmedAt !== null && dimmedAt !== location.key) setDimmedAt(null);
   const dimScreen = useCallback(() => setDimmedAt(location.key), [location.key]);
+  const dimmed = dimmedAt !== null;
+  const guestScrim = useMemo(
+    () => ({ dimmed, dimScreen, logIn: logInButtonRef }),
+    [dimmed, dimScreen],
+  );
 
   // The viewer the page is drawn for, set once Clerk has loaded. A different answer after
   // that is a log-in or a log-out: the page stops being drawn, so nothing of one viewer's
@@ -74,55 +79,55 @@ export default function AppShell() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-(--color-ground)">
-      {/* z-40: stays visible above the drawer/sheet's scrim/panel (z-20/30) while open.
-          The mark tells a reveal after a tab or filter change to keep clear of the header. */}
-      <header
-        ref={headerRef}
-        data-reveal-clear
-        className="sticky top-0 z-40 mx-auto flex w-full max-w-column flex-col gap-0.5 bg-(--color-ground) pb-2"
-      >
-        {connectionStatus !== 'online' && <ConnectionBanner status={connectionStatus} />}
-        {viewer === 'guest' && <ExampleBanner ref={exampleBannerRef} />}
-        <TopBar
-          onMenuClick={() => setIsMenuOpen((open) => !open)}
-          isMenuOpen={isMenuOpen}
-          onAvatarClick={() => setIsAccountSheetOpen(true)}
-          onCreateClick={() => setIsCreateSheetOpen(true)}
-          menuButtonRef={menuButtonRef}
-          avatarButtonRef={avatarButtonRef}
-          createButtonRef={createButtonRef}
-          logInButtonRef={logInButtonRef}
+    <GuestScrimContext.Provider value={guestScrim}>
+      <div className="min-h-screen bg-(--color-ground)">
+        {/* z-40: stays visible above the drawer/sheet's scrim/panel (z-20/30) while open.
+            The mark tells a reveal after a tab or filter change to keep clear of the header. */}
+        <header
+          ref={headerRef}
+          data-reveal-clear
+          className="sticky top-0 z-40 mx-auto flex w-full max-w-column flex-col gap-0.5 bg-(--color-ground) pb-2"
+        >
+          {connectionStatus !== 'online' && <ConnectionBanner status={connectionStatus} />}
+          {viewer === 'guest' && <ExampleBanner ref={exampleBannerRef} />}
+          <TopBar
+            onMenuClick={() => setIsMenuOpen((open) => !open)}
+            isMenuOpen={isMenuOpen}
+            onAvatarClick={() => setIsAccountSheetOpen(true)}
+            onCreateClick={() => setIsCreateSheetOpen(true)}
+            menuButtonRef={menuButtonRef}
+            avatarButtonRef={avatarButtonRef}
+            createButtonRef={createButtonRef}
+            logInButtonRef={logInButtonRef}
+          />
+        </header>
+        <GuestScrim
+          open={dimmed}
+          onClose={() => setDimmedAt(null)}
+          banner={exampleBannerRef}
+          logIn={logInButtonRef}
         />
-      </header>
-      <GuestScrim
-        open={dimmedAt !== null}
-        onClose={() => setDimmedAt(null)}
-        banner={exampleBannerRef}
-        logIn={logInButtonRef}
-      />
-      <SideDrawer
-        open={isMenuOpen}
-        onClose={() => setIsMenuOpen(false)}
-        triggerRef={menuButtonRef}
-      />
-      <AccountSheet
-        open={isAccountSheetOpen}
-        onClose={() => setIsAccountSheetOpen(false)}
-        triggerRef={avatarButtonRef}
-      />
-      <CreateSheet
-        open={isCreateSheetOpen}
-        onClose={() => setIsCreateSheetOpen(false)}
-        triggerRef={createButtonRef}
-        hasDecks={decks ? decks.length > 0 : undefined}
-      />
-      <main className="mx-auto w-full max-w-column">
-        <GuestScrimContext.Provider value={dimScreen}>
+        <SideDrawer
+          open={isMenuOpen}
+          onClose={() => setIsMenuOpen(false)}
+          triggerRef={menuButtonRef}
+        />
+        <AccountSheet
+          open={isAccountSheetOpen}
+          onClose={() => setIsAccountSheetOpen(false)}
+          triggerRef={avatarButtonRef}
+        />
+        <CreateSheet
+          open={isCreateSheetOpen}
+          onClose={() => setIsCreateSheetOpen(false)}
+          triggerRef={createButtonRef}
+          hasDecks={decks ? decks.length > 0 : undefined}
+        />
+        <main className="mx-auto w-full max-w-column">
           {drawsPage && <Outlet />}
-        </GuestScrimContext.Provider>
-      </main>
-      <ScrollRestoration />
-    </div>
+        </main>
+        <ScrollRestoration />
+      </div>
+    </GuestScrimContext.Provider>
   );
 }
