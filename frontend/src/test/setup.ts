@@ -26,6 +26,19 @@ if (typeof window !== 'undefined') {
   document.documentElement.scrollBy = ((x: number, y: number) =>
     window.scrollBy(x, y)) as Element['scrollBy'];
   document.documentElement.setAttribute('data-reveal-scroller', '');
+
+  // jsdom has no pointer capture, which @radix-ui/react-slider takes at a press and asks about at
+  // every move and at the release.
+  const captured = new WeakMap<Element, number>();
+  Element.prototype.setPointerCapture = function (pointerId) {
+    captured.set(this, pointerId);
+  };
+  Element.prototype.hasPointerCapture = function (pointerId) {
+    return captured.get(this) === pointerId;
+  };
+  Element.prototype.releasePointerCapture = function () {
+    captured.delete(this);
+  };
 }
 
 // The API client holds every request until Clerk has loaded; a Clerk that has loaded with

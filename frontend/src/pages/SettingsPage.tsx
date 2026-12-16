@@ -1,15 +1,20 @@
+import { useReducer } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { disconnectAssistant, readAssistants } from 'src/api/assistant';
+import { disconnectAssistant, moveAssistantStep, readAssistants } from 'src/api/assistant';
 import type { components } from 'src/api/types';
 import AssistantBlock from 'src/components/settings/AssistantBlock';
 import { failureSentence } from 'src/lib/failureSentence';
 import { usePageTitle } from 'src/lib/pageTitle';
 
+type AssistantRead = components['schemas']['AssistantRead'];
+type AssistantsRead = components['schemas']['AssistantsRead'];
+type Step = components['schemas']['AssistantStep'];
+
 const ASSISTANTS_KEY = ['assistants'];
 
 /** One assistant's block with the writes on it, so that each assistant's failure and each press
  * being answered is its own. */
-function ConnectedAssistant({ assistant }: { assistant: components['schemas']['AssistantRead'] }) {
+function ConnectedAssistant({ assistant }: { assistant: AssistantRead }) {
   const queryClient = useQueryClient();
   const readAgain = () => queryClient.invalidateQueries({ queryKey: ASSISTANTS_KEY });
 
@@ -21,15 +26,53 @@ function ConnectedAssistant({ assistant }: { assistant: components['schemas']['A
     onError: () => void readAgain(),
   });
 
+  const moveMutation = useMutation({
+    mutationFn: (step: Step) => moveAssistantStep(assistant.id, step),
+    // One assistant's moves are sent one after the other, so the last one made is the last one
+    // the server writes.
+    scope: { id: `assistant-step-${assistant.id}` },
+    // The step the server took is written to the list, so the knob stays on it while the list is
+    // read again and also when that read fails.
+    onSuccess: (_, step) => {
+      queryClient.setQueryData<AssistantsRead>(
+        ASSISTANTS_KEY,
+        (list) =>
+          list && {
+            ...list,
+            assistants: list.assistants.map((row) =>
+              row.id === assistant.id ? { ...row, step } : row,
+            ),
+          },
+      );
+    },
+    onSettled: () => void readAgain(),
+  });
+  // TanStack Query tells a component of its mutation a tick after `mutate`, and in that tick the
+  // knob would be drawn back on the step it left, so a move draws this component itself.
+  const [, drawNow] = useReducer((draws: number) => draws + 1, 0);
+  // Read from the cache at every draw, since the move's end can draw this component before the page
+  // has handed it the list the step was written to, and the knob would stand on the old step in
+  // between.
+  const listedStep =
+    queryClient
+      .getQueryData<AssistantsRead>(ASSISTANTS_KEY)
+      ?.assistants.find((row) => row.id === assistant.id)?.step ?? assistant.step;
+
+  const lastWrite =
+    moveMutation.submittedAt > disconnectMutation.submittedAt ? moveMutation : disconnectMutation;
+
   return (
     <AssistantBlock
       assistant={assistant}
+      step={moveMutation.isPending ? moveMutation.variables : listedStep}
+      onMoveStep={(step) => {
+        moveMutation.mutate(step);
+        drawNow();
+      }}
       onDisconnect={() => disconnectMutation.mutate()}
       disconnecting={disconnectMutation.isPending}
       error={
-        disconnectMutation.isError
-          ? failureSentence(disconnectMutation.error, 'Assistant not found.')
-          : undefined
+        lastWrite.isError ? failureSentence(lastWrite.error, 'Assistant not found.') : undefined
       }
     />
   );

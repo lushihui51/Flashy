@@ -1,8 +1,15 @@
 import { useId, type ReactNode } from 'react';
 import type { components } from 'src/api/types';
+import StepTrack from 'src/components/settings/StepTrack';
+
+type Step = components['schemas']['AssistantStep'];
 
 type AssistantBlockProps = {
   assistant: components['schemas']['AssistantRead'];
+  /** The step the knob stands on: the one being sent while a move is being answered, and the assistant's own otherwise. */
+  step: Step;
+  /** Called once, when the knob is let go on another step than `step`. */
+  onMoveStep: (step: Step) => void;
   onDisconnect: () => void;
   /** Whether a press on "Disconnect" is being answered; a second press then does nothing. */
   disconnecting: boolean;
@@ -10,9 +17,12 @@ type AssistantBlockProps = {
   error?: string;
 };
 
-/** A connected assistant on Settings: its name over the day it connected, beside "Disconnect". */
+/** A connected assistant on Settings: its name over the day it connected, beside "Disconnect", over
+ * the knob that sets how far it may go. */
 export default function AssistantBlock({
   assistant,
+  step,
+  onMoveStep,
   onDisconnect,
   disconnecting,
   error,
@@ -44,6 +54,9 @@ export default function AssistantBlock({
         >
           Disconnect
         </button>
+      </div>
+      <div className="mt-4.5">
+        <StepTrack step={step} labelledBy={nameId} onMove={onMoveStep} />
       </div>
       {error && (
         <p role="alert" className="mt-2 text-sm text-(--color-wrong)">

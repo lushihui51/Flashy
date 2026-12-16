@@ -202,7 +202,7 @@ Guidance: the drawings' sizes are to be written in rem. The block itself is not 
 
 **Status**
 
-- [ ]
+- [x]
 
 **Goal**
 
@@ -279,7 +279,19 @@ Guidance: Radix's `onValueChange` follows a drag and `onValueCommit` fires when 
 
 **Debrief**
 
-None.
+- `npx vitest run src/components/settings/StepTrack.test.tsx` passes its 10 cases: each of the four steps with its sentence, its spoken word, its filled stops and the colour of its words; one `onMove` for each of three keys, and none for a key at the track's end; and a drag, with one `onMove` at its release, none where it is let go at its start, and none where the browser takes it over.
+- `npx vitest run src/pages/SettingsPage.test.tsx` passes its 11 cases, which hold every one the line names. Each place the knob is drawn on is recorded, so a jump back for a moment fails the case. Cases beyond the line: a drag, the list failing to load after a move, and a failed "Disconnect" whose sentence goes at the next move. With any one part of the page's or the track's handling of a move taken out, a case fails.
+- In headless Chromium, as a user, at both sizes, on an assistant made for the check: a drag by mouse from "Make" to "Delete" sent nothing until the release, then one `PATCH` and one `GET`. The word, the fill and the sentence followed at "Change" and at "Delete", and the knob was drawn on those two places and no other. After a reload it stood on "Delete". A drag let go where it started sent nothing. A press on the track sent one `PATCH`, and so did each of two keys.
+- At a 24px root nothing scrolls sideways and no two words overlap. "Change" and "Delete" are the closest, 5px apart at 390 by 844.
+- As a guest, at both sizes, the page shows no knob.
+- At 390 by 844 the track, its fill, its stops, the knob, the four words and the sentence stand where drawings 55 and 59 have them, to a tenth of a pixel.
+- Screenshot at 390 by 844, with one assistant on "Make" and one on "Delete": `/tmp/claude-1000/s/134521845417/scratchpad/knob-page-390.png`.
+- Unchecked: a drag by touch. The track is set so that a swipe up or down that starts on it scrolls the page and moves no step, which is unchecked too.
+- `npx vitest run` over the whole frontend prints `829 passed`, and `npm run lint` and `npm run build` are clean.
+- Departure: the page does not wait for the list inside the mutation. It writes the step the server took into the list, then reads the list again. Waiting would hold a second move back for as long as a list that will not load is retried, and would put the knob back on the old step when that read failed.
+- Choices the file left open: every block keeps room for the longest sentence, so a move to "Read", whose sentence is one line on a phone, moves no block below it. The sentence for a failure goes as soon as the next press on that assistant is made, whichever of the two it is. The package is `@radix-ui/react-slider` 1.4.7 and not the newest, 1.6.4, since 1.4.7 shares every helper package with the dialog and the popover Flashy has.
+- To know: the assistants "Check on Make" and "Check on Delete" stay in the dev database beside T2's. The Claude Code the engineer connected was left on "Make".
+- To read: `ConnectedAssistant` in `frontend/src/pages/SettingsPage.tsx`, its `drawNow` and its `listedStep`. Each closes a moment in which the knob would be drawn on the step it left: one right after the release, one right after the server's answer.
 
 ### T4 — What connecting an assistant lets out, on Privacy
 
