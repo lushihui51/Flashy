@@ -114,7 +114,7 @@ class AssistantUpdate(AppModel):
 
 **Status**
 
-- [ ]
+- [x]
 
 **Goal**
 
@@ -184,7 +184,19 @@ Guidance: the drawings' sizes are to be written in rem. The block itself is not 
 
 **Debrief**
 
-None.
+- `SideDrawer.test.tsx` passes: its first case holds the six links in order, and a case of its own holds "Settings" to `/settings`.
+- `npx vitest run src/pages/SettingsPage.test.tsx` passes its 5 cases, which hold every one the line names. With the hold on a second press, the list's second read after a success or after a failure, "Loading assistants…", "Could not load assistants." or the failure's sentence taken out in turn, a case fails each time.
+- `AssistantBlock.test.tsx` passes its 4 cases: the named assistant with "Connected 2026-11-30", "Unnamed assistant 2", the press, and the failure's sentence.
+- In headless Chromium, as a user and as a guest, at both sizes: the menu opened on a deck's page lists "Settings" last, below "Privacy", and a click lands on `/settings`, whose `h1` reads "Settings" and tab "Settings · Flashy". As the user, the name of 200 letters, with no space in it, takes two lines and ends in "…", and the page is exactly as wide as the window at a 16px and at a 24px root. "Disconnect" on an assistant made for the check sent one `DELETE`, then one `GET`, and took it off the page, once at each size. As the guest, the page ends at the line "Let an AI assistant build decks with you.". The console showed no error.
+- At 390 by 844 the heading, "AI assistants", the line, the first block, its name, its day and "Disconnect" stand where drawing 59 has them, to the pixel, less the height of "Language".
+- Screenshots at 390 by 844: the menu in `/tmp/claude-1000/s/134521845417/scratchpad/settings-menu-user-390.png`, and the page in `/tmp/claude-1000/s/134521845417/scratchpad/settings-page-user-390.png`. The same names with `guest`, and with `1440`, hold the others.
+- `npx vitest run` over the whole frontend prints `812 passed`, and `npm run lint` and `npm run build` are clean.
+- No departure from guidance.
+- Choices the file left open: where a block is too narrow for the name beside "Disconnect", as at a 24px root on a phone, "Disconnect" stands beneath the day. The list's "Could not load assistants." shows above the blocks when a later read of the list fails, as in Your library.
+- To know: "Disconnect" does not go through `useWriteGuard`. A guest has no assistant, so none is ever drawn for one, and cycle 068 replaces that hook in a task whose Files leave this page out.
+- To know: the assistant with the 200 letters stays in the dev database, under the user `DEV_AUTH_USER_ID` names, beside the Claude Code the engineer connected, which the check left alone.
+- For T3: the writes on one assistant are in `ConnectedAssistant` in `frontend/src/pages/SettingsPage.tsx`, one for each block, so that two assistants never share a failure or a press being answered. `moveAssistantStep` is written and nothing calls it yet.
+- To read: `ConnectedAssistant`, for what it waits on: a success holds the button until the list is back, and a failure shows before it.
 
 ### T3 — The knob that sets an assistant's step
 

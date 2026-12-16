@@ -1,4 +1,4 @@
-import { Home, Info, Library, Shield, Zap, type LucideIcon } from 'lucide-react';
+import { Home, Info, Library, Settings, Shield, Zap, type LucideIcon } from 'lucide-react';
 
 export type NavItem = {
   label: string;
@@ -15,8 +15,10 @@ export const NAV_ITEMS: NavItem[] = [
   PRACTICE_NAV,
 ];
 
-// Pages about Flashy itself rather than places a user works in, set apart at the side menu's foot.
+// Pages about Flashy itself and how it is set up, rather than places a user works in, set apart at
+// the side menu's foot.
 export const FOOT_NAV_ITEMS: NavItem[] = [
   { label: 'About', to: '/about', icon: Info },
   { label: 'Privacy', to: '/privacy', icon: Shield },
+  { label: 'Settings', to: '/settings', icon: Settings },
 ];
