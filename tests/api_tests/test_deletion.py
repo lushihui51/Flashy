@@ -1,5 +1,5 @@
 """Service tests for compute_deletion_impact + apply_deletion — calling the pair
-directly and committing, the same way delete_deck/delete_field/delete_card do
+directly and committing, the same way delete_deck/delete_fields/delete_cards do
 internally. review_log.card_id/field_def_id are NOT NULL ON DELETE CASCADE: a deleted
 card's or field's review rows are gone entirely, never left behind with a nulled
 reference."""

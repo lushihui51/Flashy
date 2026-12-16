@@ -5,7 +5,7 @@ compute_deletion_impact plans the whole closure and apply_deletion executes exac
 that plan — the only way any of these three types is ever deleted."""
 
 import uuid
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 
@@ -15,16 +15,16 @@ from app.database_ops.card import (
     db_count_cards_for_decks,
     db_stage_delete_cards,
     db_read_card_ids_for_decks,
+    db_read_cards,
     db_read_owned_card_ids,
 )
 from app.database_ops.deck import (
-    db_read_deck,
+    db_read_decks,
     db_stage_delete_decks,
     db_read_owned_deck_ids,
 )
 from app.database_ops.field_def import (
     db_read_deck_id_by_field,
-    db_read_field_defs,
     db_read_field_defs_for_decks,
     db_read_field_ids_for_decks,
     db_read_owned_field_ids,
@@ -47,10 +47,8 @@ from app.database_ops.run_configuration import (
 )
 from app.database_ops.review_log import db_stage_scrub_shown_prompt_ids
 from app.mastery.strategy import MasteryStrategy
-from app.models.card import Card
 from app.models.deck import Deck
-from app.models.field_def import FieldDef
-from app.refusals import Refusal
+from app.refusals import Refusal, ThingNotFound
 from app.services.activity import touch
 from app.services.mastery import rebuild_deck_mastery
 from app.services.practice_configuration import (
@@ -78,11 +76,11 @@ class DeletionImpact:
 
 
 def _raise_for_missing(
-    kind: str, requested: Collection[uuid.UUID], owned: set[uuid.UUID]
+    thing: str, requested: Collection[uuid.UUID], owned: set[uuid.UUID]
 ) -> None:
     for requested_id in requested:
         if requested_id not in owned:
-            raise LookupError(f"{kind} {requested_id} not found")
+            raise ThingNotFound(thing, requested_id)
 
 
 def compute_deletion_impact(
@@ -93,16 +91,16 @@ def compute_deletion_impact(
     card_ids: Collection[uuid.UUID] = (),
 ) -> DeletionImpact:
     """A pure read: plans everything one deletion request takes with it, without
-    changing anything. Raises LookupError naming the first id (in
+    changing anything. Raises ThingNotFound naming the first id (in
     caller order, deck then field then card) that's foreign or doesn't
     exist. A field whose deck is also in this request contributes nothing on its own
     — it's already covered by the deck's own cascade."""
     owned_deck_ids = db_read_owned_deck_ids(db, user_id, deck_ids)
-    _raise_for_missing("deck", deck_ids, owned_deck_ids)
+    _raise_for_missing("Deck", deck_ids, owned_deck_ids)
     owned_field_ids = db_read_owned_field_ids(db, user_id, field_ids)
-    _raise_for_missing("field", field_ids, owned_field_ids)
+    _raise_for_missing("Field", field_ids, owned_field_ids)
     owned_card_ids = db_read_owned_card_ids(db, user_id, card_ids)
-    _raise_for_missing("card", card_ids, owned_card_ids)
+    _raise_for_missing("Card", card_ids, owned_card_ids)
 
     decks = set(deck_ids)
     field_ids = set(field_ids)
@@ -193,28 +191,34 @@ def delete_deck(
     db.commit()
 
 
-def delete_card(
-    db: Session, strategy: MasteryStrategy, user_id: uuid.UUID, card: Card
+def delete_cards(
+    db: Session, strategy: MasteryStrategy, user_id: uuid.UUID, card_ids: Collection[uuid.UUID]
 ) -> None:
-    deck = db_read_deck(db, card.deck_id, user_id)
-    assert deck is not None, "a card's deck always exists"
-    impact = compute_deletion_impact(db, user_id, card_ids=[card.id])
+    """Deletes the user's cards with all they take, touches each card's deck and commits. Raises
+    ThingNotFound for a card that is not the user's, with nothing deleted."""
+    impact = compute_deletion_impact(db, user_id, card_ids=card_ids)
+    deck_ids = {card.deck_id for card in db_read_cards(db, card_ids, user_id)}
+    decks = db_read_decks(db, deck_ids, user_id)
     apply_deletion(db, strategy, impact)
-    touch(db, deck)
+    touch(db, *decks)
     db.commit()
 
 
-def delete_field(
-    db: Session, strategy: MasteryStrategy, user_id: uuid.UUID, field_def: FieldDef
+def delete_fields(
+    db: Session, strategy: MasteryStrategy, user_id: uuid.UUID, field_ids: Collection[uuid.UUID]
 ) -> None:
-    """Raises Refusal("too_few_fields", ...) before anything is staged when the deck
-    has two fields; otherwise compute_deletion_impact over the one field, apply_deletion,
-    touch(deck), commit."""
-    deck = db_read_deck(db, field_def.deck_id, user_id)
-    assert deck is not None, "a field's deck always exists"
-    if len(db_read_field_defs(db, deck.id, user_id)) <= 2:
+    """Deletes the user's fields with all they take, touches each field's deck and commits. Raises
+    ThingNotFound for a field that is not the user's, and Refusal("too_few_fields", ...) when a deck
+    would keep fewer than two, with nothing deleted."""
+    impact = compute_deletion_impact(db, user_id, field_ids=field_ids)
+    decks = db_read_decks(db, list(impact.explicit_fields_by_deck), user_id)
+    kept = Counter(
+        field.deck_id
+        for field in db_read_field_defs_for_decks(db, [deck.id for deck in decks])
+        if field.id not in impact.field_ids
+    )
+    if any(kept[deck.id] < 2 for deck in decks):
         raise Refusal("too_few_fields", "the deck would keep fewer than two active field_defs")
-    impact = compute_deletion_impact(db, user_id, field_ids=[field_def.id])
     apply_deletion(db, strategy, impact)
-    touch(db, deck)
+    touch(db, *decks)
     db.commit()

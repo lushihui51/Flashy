@@ -13,7 +13,7 @@ from app.refusals import ThingNotFound
 from app.services.card_change import change_cards
 from app.services.card_create import create_cards
 from app.services.card_values import CardValuesError
-from app.services.deletion import delete_card as delete_card_service
+from app.services.deletion import delete_cards
 
 router = APIRouter(prefix="/cards", tags=["Cards"])
 
@@ -79,7 +79,7 @@ def update_card(
 
 @router.delete("/{card_id}", status_code=204)
 def delete_card(db: SessionDep, current_user: CurrentUserDep, card_id: uuid.UUID):
-    card = db_read_card(db, card_id, current_user.id)
-    if not card:
-        raise HTTPException(status_code=404, detail="Card not found")
-    delete_card_service(db, get_mastery_strategy(), current_user.id, card)
+    try:
+        delete_cards(db, get_mastery_strategy(), current_user.id, [card_id])
+    except ThingNotFound as e:
+        raise HTTPException(status_code=404, detail="Card not found") from e

@@ -13,9 +13,9 @@ from app.database_ops.field_def import (
 from app.dependencies import CurrentUserDep, ViewerDep
 from app.mastery.config import get_mastery_strategy
 from app.models.field_def import FieldDefCreate, FieldDefRead, FieldDefUpdate
-from app.refusals import Refusal
+from app.refusals import Refusal, ThingNotFound
 from app.services.activity import touch
-from app.services.deletion import delete_field as delete_field_service
+from app.services.deletion import delete_fields
 from app.services.field_def_create import create_field_def as create_field_def_service
 
 router = APIRouter(tags=["Field Definitions"])
@@ -105,10 +105,9 @@ def update_field_def(
 def delete_field_def(db: SessionDep, current_user: CurrentUserDep, field_id: uuid.UUID) -> None:
     """404 for a field that is not the user's; 422 with code `too_few_fields` when the
     deck would keep fewer than two fields."""
-    field_def = db_read_field_def(db, field_id, current_user.id)
-    if not field_def:
-        raise HTTPException(status_code=404, detail="Field not found")
     try:
-        delete_field_service(db, get_mastery_strategy(), current_user.id, field_def)
+        delete_fields(db, get_mastery_strategy(), current_user.id, [field_id])
+    except ThingNotFound as e:
+        raise HTTPException(status_code=404, detail="Field not found") from e
     except Refusal as e:
         raise HTTPException(status_code=422, detail=e.detail) from e

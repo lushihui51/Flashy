@@ -123,7 +123,7 @@ Guidance: `DeckBatchEdit`'s `client_key` for an added field can be its trimmed n
 
 **Status**
 
-- [ ]
+- [x]
 
 **Goal**
 
@@ -195,4 +195,15 @@ def delete_fields(
 
 **Debrief**
 
-None.
+- `uv run pytest tests/api_tests/test_assistant_parity.py -q` prints `10 passed`: the three acts, the four before them, and the check that every tool above `read` has an act. The library they run over now holds three practices of the deck, a completed run and an active one, each with ratings. Deleting the card takes its ratings, its mastery and its places in both runs. Deleting the field takes the active run that asks it, two of the six mastery rows and one of the three reviews, and changes the practices' configurations and the completed run's copy. Deleting the deck takes both runs and leaves the practices.
+- `uv run pytest tests/api_tests/test_assistants_server.py -q` prints `62 passed`. `TestDeletingTools` there holds every case its line names, and `test_the_protocols_own_client_makes_a_deck_and_reads_it_back` holds the server to exactly the nine tools. Further cases: cards, and fields, of two decks deleted in one call; a deck taken out of a practice that keeps its other deck; one thing named twice; and what each tool says. With a touch, the floor of two fields, the ThingNotFound or a tool's step altered, nine ways in all, a case fails each time.
+- `uv run pytest tests/api_tests/test_deletion.py tests/api_tests/test_deck_delete_cascade.py tests/api_tests/test_field_defs.py tests/api_tests/test_cards.py` prints `40 passed`, and `test_deletion.py` changes in its docstring alone.
+- `test_the_protocols_own_client_goes_as_far_as_its_user_lets_it` passes: the protocol's own client is refused a change on `make`, makes it after the `PATCH` to `change` and is refused a delete, and after the `PATCH` to `delete` deletes a card, a field and a deck. `GET /api/decks` then lists the one deck left, with one card and two fields. The same with Claude Code waits for the engineer.
+- The full `uv run pytest` prints `634 passed` and one failure, `test_every_cited_record_is_active`, as at T1: cycle 068 changes the file it names. `npm run gen:api` left `frontend/src/api/` unchanged.
+- No departure from guidance; the Details hold none. `app/models/assistant_payloads.py` and `app/database_ops/deck.py` needed no change.
+
+Close calls:
+
+- [ ] The cycle's judgement with Claude Code on the dev servers, which were not running: only the engineer can approve an assistant in a browser and move its knob by hand.
+- [ ] No description says that deleting a field also ends the active runs that ask it, or that deleting a deck takes the runs that hold no other deck. The Details list what each must say and name neither, and an assistant cannot warn its user of what it is not told. Read `delete_fields` and `delete_deck` in `app/assistants_server.py`.
+- [ ] `delete_deck` answers the deck's id as text alone, where every other tool also answers in the protocol's structured form: the library structures no lone `uuid.UUID`, and the Details fix that return. An assistant reads the text either way. Read `delete_deck` in `app/assistants_server.py` and `_answer` in `tests/api_tests/test_assistants_server.py`.

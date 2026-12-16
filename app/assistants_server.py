@@ -60,6 +60,9 @@ from app.services.card_create import create_cards
 from app.services.card_values import CardValuesError, is_blank
 from app.services.deck_batch_edit import apply_deck_batch_edit
 from app.services.deck_create import create_deck_atomic
+from app.services.deletion import delete_cards as delete_cards_service
+from app.services.deletion import delete_deck as delete_deck_service
+from app.services.deletion import delete_fields as delete_fields_service
 
 MCP_PATH = "/mcp"
 DOCUMENT_PATH = "/.well-known/oauth-protected-resource/mcp"
@@ -298,6 +301,36 @@ def change_cards(db: Session, user_id: uuid.UUID, changes: list[CardChange]) -> 
     for field in db_read_field_defs_for_decks(db, {card.deck_id for card in cards}):
         fields_by_deck[field.deck_id].append(field)
     return [_card_shown(card, fields_by_deck[card.deck_id]) for card in cards]
+
+
+@assistant_tool(AssistantStep.delete)
+def delete_cards(db: Session, user_id: uuid.UUID, card_ids: list[uuid.UUID]) -> list[uuid.UUID]:
+    """Deletes cards of any of the user's decks, each given by its id. A deleted card is gone for
+    good, with the user's mastery of it. It deletes all of the cards or none, and returns their
+    ids."""
+    delete_cards_service(db, get_mastery_strategy(), user_id, card_ids)
+    return card_ids
+
+
+@assistant_tool(AssistantStep.delete)
+def delete_fields(db: Session, user_id: uuid.UUID, field_ids: list[uuid.UUID]) -> list[uuid.UUID]:
+    """Deletes fields of any of the user's decks, each given by its id. A deleted field is gone for
+    good, with its value on every card and the user's mastery of it. A deck keeps at least two
+    fields. It deletes all of the fields or none, and returns their ids."""
+    delete_fields_service(db, get_mastery_strategy(), user_id, field_ids)
+    return field_ids
+
+
+@assistant_tool(AssistantStep.delete)
+def delete_deck(db: Session, user_id: uuid.UUID, deck_id: uuid.UUID) -> uuid.UUID:
+    """Deletes one deck, given by its id. A deleted deck is gone for good, with its cards and the
+    user's mastery of them, and is taken out of every practice that holds it. It returns the
+    deck's id."""
+    deck = db_read_deck(db, deck_id, user_id)
+    if deck is None:
+        raise ThingNotFound("Deck", deck_id)
+    delete_deck_service(db, get_mastery_strategy(), user_id, deck)
+    return deck_id
 
 
 def _admit(token: str) -> Admission | None:

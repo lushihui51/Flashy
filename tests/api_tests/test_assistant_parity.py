@@ -21,7 +21,7 @@ from tests.api_tests.test_assistants_server import (
     server,
     tools,
 )
-from tests.conftest import configuration, start_practice
+from tests.conftest import configuration, create_practice, start_practice
 
 # What connecting an assistant leaves, which is no part of a library.
 NOT_OF_A_LIBRARY = {"assistant", "assistant_token"}
@@ -67,7 +67,7 @@ ACTS = {
                 "field_defs": {
                     "create": [{"client_key": "new-1", "name": " Plural ", "type": "text"}],
                     "update": [{"id": library["meaning"], "name": " English "}],
-                    "order": ["new-1", library["meaning"], library["word"]],
+                    "order": ["new-1", library["meaning"], library["word"], library["note"]],
                 },
             },
         ),
@@ -76,7 +76,7 @@ ACTS = {
             "name": " Beasts ",
             "add_fields": [" Plural "],
             "rename_fields": [{"id": library["meaning"], "name": " English "}],
-            "field_order": ["Plural", library["meaning"], library["word"]],
+            "field_order": ["Plural", library["meaning"], library["word"], library["note"]],
         },
     ),
     "change_cards": Act(
@@ -86,6 +86,18 @@ ACTS = {
         tool_arguments=lambda library: {
             "changes": [{"id": library["card"], "values": {library["word"]: " chatte "}}]
         },
+    ),
+    "delete_cards": Act(
+        by_route=lambda client, library: client.delete(f"/api/cards/{library['card']}"),
+        tool_arguments=lambda library: {"card_ids": [library["card"]]},
+    ),
+    "delete_fields": Act(
+        by_route=lambda client, library: client.delete(f"/api/fields/{library['note']}"),
+        tool_arguments=lambda library: {"field_ids": [library["note"]]},
+    ),
+    "delete_deck": Act(
+        by_route=lambda client, library: client.delete(f"/api/decks/{library['deck']}"),
+        tool_arguments=lambda library: {"deck_id": library["deck"]},
     ),
 }
 
@@ -99,19 +111,58 @@ def _tools_without_an_act(registered: dict[str, RegisteredTool]) -> list[str]:
 
 
 def _make_library(client) -> dict[str, str]:
-    """Two decks, the first with one card, and a practice of the first whose one run is rated
-    through: a row in every table that holds a library, and nothing drawn at random."""
+    """A row in every table that holds a library, and nothing drawn at random. The deck the acts
+    are on has fields "Word", "Meaning" and "Note" and two cards, of which the returned one is
+    asked by a completed run and by an active one, each holding a rating, and is made alone in the
+    deck so that no run has an order to draw. Three practices hold the deck, one of them beside
+    the other deck; "Note" is an answer in the first and a prompt in the second."""
     animals = _make_deck(client, "Animals", ("chat", "cat"))
-    _make_deck(client, "Verbs", ("aller", "to go"), ("venir", "to come"))
+    verbs = _make_deck(client, "Verbs", ("aller", "to go"), ("venir", "to come"))
     word, meaning = (field["id"] for field in animals["field_defs"])
-    run = start_practice(client, {animals["id"]: configuration([word], [meaning])}, "Practice")
+    [card] = animals["cards"]
+    added = client.post(
+        f"/api/decks/{animals['id']}/fields", json={"name": "Note", "type": "text"}
+    )
+    assert added.status_code == 201, added.text
+    note = added.json()["id"]
+    noted = client.patch(f"/api/cards/{card['id']}", json={"values": {note: "a pet"}})
+    assert noted.status_code == 200, noted.text
+
+    completed = start_practice(
+        client, {animals["id"]: configuration([word], [meaning, note])}, "Forwards"
+    )
+    _rate(client, completed, {meaning: 4, note: 3})
+    active = start_practice(
+        client, {animals["id"]: configuration([word, note], [meaning])}, "Backwards"
+    )
+    # A failed card is asked again, so its run goes on.
+    _rate(client, active, {meaning: 1})
+    create_practice(client, {animals["id"]: None, verbs["id"]: None}, "Everything")
+    for run, status in ((completed, "completed"), (active, "active")):
+        assert client.get(f"/api/runs/{run['id']}").json()["status"] == status
+
+    second = client.post(
+        "/api/cards", json={"deck_id": animals["id"], "values": {word: "chien", meaning: "dog"}}
+    )
+    assert second.status_code == 201, second.text
+    return {
+        "deck": animals["id"],
+        "word": word,
+        "meaning": meaning,
+        "note": note,
+        "card": card["id"],
+    }
+
+
+def _rate(client, run: dict, ratings: dict[str, int]) -> None:
+    """Rates the run's current card, then reads the run's state, which completes a run with no
+    card left."""
     current = client.get(f"/api/runs/{run['id']}/state").json()["current_card"]
     rated = client.post(
-        f"/api/run_cards/{current['run_card_id']}/rate", json={"ratings": {meaning: 4}}
+        f"/api/run_cards/{current['run_card_id']}/rate", json={"ratings": ratings}
     )
     assert rated.status_code == 200, rated.text
-    [card] = animals["cards"]
-    return {"deck": animals["id"], "word": word, "meaning": meaning, "card": card["id"]}
+    assert client.get(f"/api/runs/{run['id']}/state").status_code == 200
 
 
 @dataclass(frozen=True)
@@ -208,6 +259,11 @@ def _names(owned: dict[str, list[dict]]) -> dict[uuid.UUID, str]:
         names[row["id"]] = f"{names[row['run_id']]} asking {names[row['deck_id']]}"
     for row in owned["run_card"]:
         names[row["id"]] = f"place {row['position']} in {names[row['run_id']]}"
+    # A rating outlives the run it was given in, so one whose run is gone goes by its turn.
+    by_turn = sorted(owned["review_log"], key=lambda row: row["reviewed_at"])
+    groups = dict.fromkeys(row["review_group_id"] for row in by_turn)
+    for number, group_id in enumerate(groups, start=1):
+        names.setdefault(group_id, f"rated card {number}")
     for table in ("review_log", "mastery_log"):
         for row in owned[table]:
             names[row["id"]] = (

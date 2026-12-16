@@ -2,6 +2,7 @@
 proof is whatever the `clerk` fixture issued."""
 
 import asyncio
+import contextlib
 import json
 import logging
 import uuid
@@ -24,7 +25,7 @@ from app.models.assistant_token import AssistantToken
 from app.models.card_field_value import CardFieldValue
 from app.refusals import Refusal, ThingNotFound
 from app.services import assistant as assistant_service
-from tests.conftest import engine
+from tests.conftest import create_practice, engine
 
 ORIGIN = settings.assistants_url.removesuffix(MCP_PATH)
 
@@ -117,6 +118,10 @@ def _call(server, token: str, tool: str, **arguments) -> dict:
 def _answer(server, token: str, tool: str, **arguments):
     result = _call(server, token, tool, **arguments)
     assert not result.get("isError"), result
+    if "structuredContent" not in result:
+        # The library gives an answer that is one id as text alone.
+        [content] = result["content"]
+        return json.loads(content["text"])
     content = result["structuredContent"]
     return content["result"] if set(content) == {"result"} else content
 
@@ -827,6 +832,171 @@ class TestChangingTools:
             assert 'that needs the step "Delete"' in " ".join(tools[name]["description"].split())
 
 
+class TestDeletingTools:
+    @pytest.fixture
+    def token(self, db, server, clerk, existing_user) -> str:
+        return _connect(db, server, clerk, existing_user, AssistantStep.delete)
+
+    @pytest.fixture
+    def deck(self, client) -> dict:
+        """A deck of fields "Word", "Meaning" and "Note" and two cards."""
+        deck = _make_deck(client, "Animals", ("chat", "cat"), ("chien", "dog"))
+        return self._add_note(client, deck)
+
+    @pytest.fixture
+    def theirs(self, client, act_as, existing_user, other_user) -> dict:
+        act_as(other_user)
+        deck = self._add_note(client, _make_deck(client, "Theirs", ("loup", "wolf")))
+        act_as(existing_user)
+        return deck
+
+    def _add_note(self, client, deck: dict) -> dict:
+        added = client.post(
+            f"/api/decks/{deck['id']}/fields", json={"name": "Note", "type": "text"}
+        )
+        assert added.status_code == 201, added.text
+        return self._read(client, deck)
+
+    def _read(self, client, deck: dict) -> dict:
+        return client.get(f"/api/decks/{deck['id']}").json()
+
+    def test_an_assistant_on_change_deletes_nothing(
+        self, db, client, clerk, existing_user, server, deck
+    ):
+        token = _connect(db, server, clerk, existing_user, AssistantStep.change)
+
+        for tool, arguments in (
+            ("delete_cards", {"card_ids": [deck["cards"][0]["id"]]}),
+            ("delete_fields", {"field_ids": [deck["field_defs"][2]["id"]]}),
+            ("delete_deck", {"deck_id": deck["id"]}),
+        ):
+            assert _refusal(server, token, tool, **arguments) == {
+                "code": "step_too_low",
+                "needed": "delete",
+                "held": "change",
+            }
+        assert self._read(client, deck) == deck
+
+    def test_cards_of_several_decks_go_and_their_decks_come_first(
+        self, client, server, token, deck
+    ):
+        verbs = _make_deck(client, "Verbs", ("aller", "to go"))
+        _make_deck(client, "Made since")
+        gone, kept = (card["id"] for card in deck["cards"])
+        ids = [verbs["cards"][0]["id"], gone]
+
+        assert _answer(server, token, "delete_cards", card_ids=ids) == ids
+
+        assert [card["id"] for card in self._read(client, deck)["cards"]] == [kept]
+        assert self._read(client, verbs)["cards"] == []
+        names = [row["name"] for row in _answer(server, token, "list_decks")]
+        assert (set(names[:2]), names[2]) == ({"Animals", "Verbs"}, "Made since")
+
+    def test_fields_of_several_decks_go_from_every_card_and_their_decks_come_first(
+        self, client, server, token, deck
+    ):
+        verbs = self._add_note(client, _make_deck(client, "Verbs", ("aller", "to go")))
+        _make_deck(client, "Made since")
+        word, meaning, note = (field["id"] for field in deck["field_defs"])
+        ids = [word, verbs["field_defs"][2]["id"]]
+
+        assert _answer(server, token, "delete_fields", field_ids=ids) == ids
+
+        after = self._read(client, deck)
+        assert [field["id"] for field in after["field_defs"]] == [meaning, note]
+        assert [card["values"].keys() for card in after["cards"]] == [{meaning, note}] * 2
+        assert [f["name"] for f in self._read(client, verbs)["field_defs"]] == ["Word", "Meaning"]
+        names = [row["name"] for row in _answer(server, token, "list_decks")]
+        assert (set(names[:2]), names[2]) == ({"Animals", "Verbs"}, "Made since")
+
+    def test_a_deck_goes_and_leaves_the_practices_that_held_it(
+        self, client, server, token, deck
+    ):
+        verbs = _make_deck(client, "Verbs", ("aller", "to go"))
+        practice = create_practice(client, {deck["id"]: None, verbs["id"]: None}, "Both")
+
+        assert _answer(server, token, "delete_deck", deck_id=deck["id"]) == deck["id"]
+
+        assert [row["name"] for row in _answer(server, token, "list_decks")] == ["Verbs"]
+        left = client.get(f"/api/practices/{practice['id']}")
+        assert left.status_code == 200, left.text
+        assert verbs["id"] in left.text
+        assert deck["id"] not in left.text
+
+    def test_another_users_things_are_not_found_and_nothing_goes(
+        self, client, act_as, other_user, server, token, deck, theirs
+    ):
+        their_card, their_field = theirs["cards"][0]["id"], theirs["field_defs"][2]["id"]
+        my_card, my_field = deck["cards"][0]["id"], deck["field_defs"][2]["id"]
+
+        for tool, arguments, thing, id in (
+            ("delete_cards", {"card_ids": [my_card, their_card]}, "Card", their_card),
+            ("delete_fields", {"field_ids": [my_field, their_field]}, "Field", their_field),
+            ("delete_deck", {"deck_id": theirs["id"]}, "Deck", theirs["id"]),
+        ):
+            refusal = _refusal(server, token, tool, **arguments)
+            assert refusal == {"message": f"{thing} not found", "id": id}
+        assert self._read(client, deck) == deck
+        act_as(other_user)
+        assert self._read(client, theirs) == theirs
+
+    def test_a_deck_left_with_one_field_keeps_them_all(self, client, server, token, deck):
+        verbs = self._add_note(client, _make_deck(client, "Verbs", ("aller", "to go")))
+        _, meaning, note = (field["id"] for field in deck["field_defs"])
+        spare = verbs["field_defs"][2]["id"]
+
+        for ids in ([meaning, note], [spare, meaning, note]):
+            refusal = _refusal(server, token, "delete_fields", field_ids=ids)
+            assert refusal["code"] == "too_few_fields"
+        assert self._read(client, deck) == deck
+        assert self._read(client, verbs) == verbs
+
+    def test_one_thing_named_twice_goes_once(self, client, server, token, deck):
+        card, note = deck["cards"][0]["id"], deck["field_defs"][2]["id"]
+
+        assert _answer(server, token, "delete_cards", card_ids=[card, card]) == [card, card]
+        assert _answer(server, token, "delete_fields", field_ids=[note, note]) == [note, note]
+
+        after = self._read(client, deck)
+        assert (len(after["cards"]), len(after["field_defs"])) == (1, 2)
+
+    def test_each_says_what_goes_for_good_and_takes_ids_alone(self, server, token):
+        listed = _post(server, "tools/list", token).json()["result"]["tools"]
+        tools = {tool["name"]: tool for tool in listed}
+
+        for name, offered, words in (
+            ("delete_cards", "card_ids", []),
+            ("delete_fields", "field_ids", ["its value on every card"]),
+            ("delete_deck", "deck_id", ["with its cards", "taken out of every practice"]),
+        ):
+            assert tools[name]["inputSchema"]["properties"].keys() == {offered}
+            description = " ".join(tools[name]["description"].split())
+            for said in ("gone for good", "the user's mastery of", *words):
+                assert said in description
+
+
+@contextlib.asynccontextmanager
+async def _protocols_own_client(token: str):
+    """The protocol's own client, connected with the proof to the server in this process, and the
+    HTTP client it calls through, which reaches the app's routes too."""
+    http = httpx2.AsyncClient(
+        transport=httpx2.ASGITransport(app=app), headers={"Authorization": f"Bearer {token}"}
+    )
+    async with (
+        assistants_server.assistants_lifespan(app),
+        http,
+        Client(streamable_http_client(settings.assistants_url, http_client=http)) as assistant,
+    ):
+        yield assistant, http
+
+
+async def _use(assistant: Client, tool: str, **arguments):
+    """What the tool answers the protocol's own client."""
+    result = await assistant.call_tool(tool, arguments)
+    assert not result.is_error, result.content
+    return result.structured_content
+
+
 def test_the_protocols_own_client_makes_a_deck_and_reads_it_back(client, clerk, existing_user):
     token = clerk.issue("oat_1", existing_user)
     cards_made = [
@@ -838,34 +1008,25 @@ def test_the_protocols_own_client_makes_a_deck_and_reads_it_back(client, clerk, 
     ]
 
     async def use_the_server() -> dict:
-        http = httpx2.AsyncClient(
-            transport=httpx2.ASGITransport(app=app), headers={"Authorization": f"Bearer {token}"}
-        )
-        async with (
-            assistants_server.assistants_lifespan(app),
-            http,
-            Client(streamable_http_client(settings.assistants_url, http_client=http)) as assistant,
-        ):
+        async with _protocols_own_client(token) as (assistant, _):
             listed = await assistant.list_tools()
-            assert {tool.name for tool in listed.tools} == {
-                "list_decks",
-                "read_deck",
-                "make_deck",
-                "make_cards",
-                "change_deck",
+            assert sorted(tool.name for tool in listed.tools) == [
                 "change_cards",
-            }
+                "change_deck",
+                "delete_cards",
+                "delete_deck",
+                "delete_fields",
+                "list_decks",
+                "make_cards",
+                "make_deck",
+                "read_deck",
+            ]
 
-            async def call(tool: str, **arguments):
-                result = await assistant.call_tool(tool, arguments)
-                assert not result.is_error, result.content
-                return result.structured_content
-
-            deck = await call("make_deck", name="Animals", fields=["Word", "Meaning"])
+            deck = await _use(assistant, "make_deck", name="Animals", fields=["Word", "Meaning"])
             word, meaning = (field["id"] for field in deck["fields"])
             cards = [{word: front, meaning: back} for front, back in cards_made]
-            await call("make_cards", deck_id=deck["id"], cards=cards)
-            return await call("read_deck", deck_id=deck["id"])
+            await _use(assistant, "make_cards", deck_id=deck["id"], cards=cards)
+            return await _use(assistant, "read_deck", deck_id=deck["id"])
 
     _make_deck(client, "Older")
     whole = asyncio.run(use_the_server())
@@ -874,6 +1035,64 @@ def test_the_protocols_own_client_makes_a_deck_and_reads_it_back(client, clerk, 
     assert {(c["values"][word], c["values"][meaning]) for c in whole["cards"]} == set(cards_made)
     first, _ = client.get("/api/decks").json()
     assert (first["id"], first["name"], first["card_count"]) == (whole["id"], "Animals", 5)
+
+
+def test_the_protocols_own_client_goes_as_far_as_its_user_lets_it(client, clerk, existing_user):
+    token = clerk.issue("oat_1", existing_user)
+    animals = _make_deck(client, "Animals", ("chat", "cat"), ("chien", "dog"))
+    verbs = _make_deck(client, "Verbs", ("aller", "to go"))
+    dog, cat = (card["id"] for card in animals["cards"])
+    word = animals["field_defs"][0]["id"]
+
+    async def use_the_server() -> None:
+        async with _protocols_own_client(token) as (assistant, http):
+
+            async def refused(tool: str, **arguments) -> dict:
+                result = await assistant.call_tool(tool, arguments)
+                assert result.is_error, result.structured_content
+                [content] = result.content
+                return json.loads(content.text.removeprefix(f"Error executing tool {tool}: "))
+
+            async def let_go_as_far_as(step: str) -> None:
+                routes = f"{ORIGIN}/api/assistants"
+                [connected] = (await http.get(routes)).json()["assistants"]
+                moved = await http.patch(f"{routes}/{connected['id']}", json={"step": step})
+                assert moved.status_code == 204, moved.text
+
+            changes = [{"id": cat, "values": {word: "chatte"}}]
+            assert await refused("change_cards", changes=changes) == {
+                "code": "step_too_low",
+                "needed": "change",
+                "held": "make",
+            }
+
+            await let_go_as_far_as("change")
+            [changed] = (await _use(assistant, "change_cards", changes=changes))["result"]
+            assert changed["values"][word] == "chatte"
+            deck = await _use(
+                assistant, "change_deck", deck_id=animals["id"], add_fields=["Note"]
+            )
+            assert await refused("delete_cards", card_ids=[dog]) == {
+                "code": "step_too_low",
+                "needed": "delete",
+                "held": "change",
+            }
+
+            await let_go_as_far_as("delete")
+            await _use(assistant, "delete_cards", card_ids=[dog])
+            await _use(assistant, "delete_fields", field_ids=[deck["fields"][1]["id"]])
+            await _use(assistant, "delete_deck", deck_id=verbs["id"])
+
+    asyncio.run(use_the_server())
+
+    [left] = client.get("/api/decks").json()
+    assert (left["id"], left["card_count"], left["field_names"]) == (
+        animals["id"],
+        1,
+        ["Word", "Note"],
+    )
+    [card] = client.get(f"/api/decks/{animals['id']}").json()["cards"]
+    assert (card["id"], card["values"][word]) == (cat, "chatte")
 
 
 def test_the_app_started_twice_answers_each_time(client, clerk, existing_user):
