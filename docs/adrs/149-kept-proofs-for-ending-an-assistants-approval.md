@@ -12,7 +12,7 @@ An assistant's row alone decides whether it is connected, disconnecting deletes 
 
 Clerk issues the proofs, in a format it can end an approval from, and Flashy asks Clerk about the calling proof on every call (ADR 146). Clerk's answer names the proof's user and its client id, and nothing else in it stays the same when the proof is refreshed, about once a day. Clerk sends nothing when an approval is given, and has no way to list a user's approvals or to end one by its user and client.
 
-On a Clerk development instance, Clerk ended an approval when handed any proof it had ever issued under it, one three refreshes old included, and then refused that approval's refresh token. It answered a token it did not know with 404. A refresh ended the previous proof at once. Two approvals of one client by one user lived apart, and ending one left the other. After an ending, the approval window showed again for the same client. Clerk's documentation states none of this, and whether a proof past its expiry still ends its approval has not been tried.
+On a Clerk development instance, Clerk ended an approval when handed any proof it had ever issued under it, one three refreshes old included, and then refused that approval's refresh token. It answered a token it did not know with 404. A refresh ended the previous proof at once. Two approvals of one client by one user lived apart, and ending one left the other. After an ending, the approval window showed again for the same client. It ended one when handed a proof ten hours past its expiry, and accepted a second proof of an approval already ended. Clerk's documentation states none of this.
 
 Several accounts of one assistant, and an assistant removed and added again, can share one client id.
 
