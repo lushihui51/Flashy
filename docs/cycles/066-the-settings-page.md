@@ -27,7 +27,7 @@ Judgement: On the dev servers, with `DEV_AUTH_USER_ID` and `VITE_DEV_AUTH` comme
 
 **Status**
 
-- [ ]
+- [x]
 
 **Goal**
 
@@ -101,7 +101,14 @@ class AssistantUpdate(AppModel):
 
 **Debrief**
 
-None.
+- `uv run pytest tests/api_tests/test_assistant_routes.py -q` prints `11 passed`, and holds every case its line names. The case of the list's order has four assistants made at one instant, so it holds the order by id too. With the day worked out in UTC, the client id given as the name, the order by day or by id taken out, or the list left unscoped, a case fails each time.
+- `test_assistant_endpoints` in `tests/api_tests/test_auth_scoping.py` passes: both writing routes answer another user 404 with "Assistant not found", and the row keeps its user, name and step. With the user taken out of either statement, it fails.
+- `uv run pytest tests/api_tests/test_guest_reads.py tests/api_tests/test_route_table.py -q` prints `12 passed`.
+- The full `uv run pytest` prints `596 passed` and one failure, `test_every_cited_record_is_active`, which fails the same without this task: `frontend/src/components/shell/GuestScrim.tsx` cites ADR 134, superseded by ADR 151. The file is outside this task's Files, and cycle 068 changes it.
+- No departure from guidance; the Details hold none.
+- Not checked: the routes on the dev server, which was not running. The tests call them through the app itself, on the test database.
+- For T5: `delete_assistant` in `app/routers/api/assistant.py` calls `db_delete_assistant`, which commits and answers only whether a row went. The client ids its proofs bore must be read before it, since the proofs lose their assistant with the row.
+- To read: `db_read_assistants` in `app/database_ops/assistant.py`, the one place that keeps an unnamed assistant's client id from leaving as its name.
 
 ### T2 — Settings and its list of assistants
 

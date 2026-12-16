@@ -1,8 +1,10 @@
-"""What the assistants' server's tools return, as an AI assistant sees it. These shapes hold no
-readiness, mastery, practice or run."""
+"""What the assistants' server's tools return, as an AI assistant sees it, holding no readiness,
+mastery, practice or run; and a user's connected assistants, as the user sees and sets them."""
 
 import uuid
+from datetime import date
 
+from app.models.assistant import AssistantStep
 from app.models.base import AppModel
 from app.models.field_def import FieldType
 
@@ -36,3 +38,26 @@ class DeckShown(AppModel):
 
 class DeckWhole(DeckShown):
     cards: list[CardShown]
+
+
+class AssistantRead(AppModel):
+    """A connected assistant as Settings lists it. Exactly one of `name` and `unnamed_number`
+    is set: an assistant that gave no name has its number and never what Clerk records for it."""
+
+    id: uuid.UUID
+    name: str | None
+    unnamed_number: int | None
+    step: AssistantStep
+    # In the user's stored zone.
+    connected_day: date
+
+
+class AssistantsRead(AppModel):
+    # The whole address a user gives an AI assistant to connect it.
+    assistants_url: str
+    # Most recently connected first.
+    assistants: list[AssistantRead]
+
+
+class AssistantUpdate(AppModel):
+    step: AssistantStep
