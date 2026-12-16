@@ -15,17 +15,28 @@ from app.models.app_user import AppUser
 from app.models.assistant import Assistant, AssistantStep
 from app.models.assistant_token import AssistantToken
 from app.services import assistant as assistant_service
-from app.services.assistant import AdmittedAssistant, StepTooLow, admit, require_step
+from app.services.assistant import (
+    AdmittedAssistant,
+    StepTooLow,
+    admit,
+    hand_back_proofs,
+    require_step,
+)
 from tests.conftest import engine
 
 
 class FakeClerk:
-    """What Clerk answers `admit`: the proofs it confirms, by token, and its clients, by id."""
+    """What Clerk answers `admit`: the proofs it confirms, by token, and its clients, by id. It
+    ends the approval of every proof handed back, confirming none of that approval's proofs
+    afterwards, but of those in `unknown`, which it answers as a token it does not know."""
 
     def __init__(self):
         self.proofs: dict[str, ClerkProof] = {}
         self.clients: dict[str, ClerkClient] = {}
         self.clients_read: list[str] = []
+        self.approvals: dict[str, str] = {}
+        self.unknown: set[str] = set()
+        self.handed_back: list[tuple[str, str]] = []
 
     def issue(
         self,
@@ -34,9 +45,11 @@ class FakeClerk:
         name: str = "Claude",
         *,
         user: str = "user_abc",
+        approval: str = "first",
         scopes=("decks", "offline_access"),
         addresses=(settings.assistants_url,),
     ) -> str:
+        self.approvals[token] = approval
         self.proofs[token] = ClerkProof(
             token, client_id, user, frozenset(scopes), frozenset(addresses)
         )
@@ -50,12 +63,22 @@ class FakeClerk:
         self.clients_read.append(client_id)
         return self.clients[client_id]
 
+    def end_approval(self, application_id: str, token: str) -> bool:
+        self.handed_back.append((application_id, token))
+        if token in self.unknown:
+            return False
+        ended = self.approvals[token]
+        for other in [t for t in self.proofs if self.approvals[t] == ended]:
+            del self.proofs[other]
+        return True
 
-@pytest.fixture
+
+@pytest.fixture(autouse=True)
 def clerk(monkeypatch):
     fake = FakeClerk()
     monkeypatch.setattr(assistant_service, "read_proof", fake.read_proof)
     monkeypatch.setattr(assistant_service, "read_client", fake.read_client)
+    monkeypatch.setattr(assistant_service, "end_approval", fake.end_approval)
     return fake
 
 
@@ -145,10 +168,7 @@ class TestFirstCall:
     def test_clerk_unable_to_name_the_client_refuses_and_leaves_no_assistant(
         self, db, clerk, monkeypatch
     ):
-        def unavailable(client_id):
-            raise ClerkUnavailable("Clerk's GET /oauth_applications answered 500")
-
-        monkeypatch.setattr(assistant_service, "read_client", unavailable)
+        monkeypatch.setattr(assistant_service, "read_client", _unavailable)
 
         assert admit(db, clerk.issue("oat_1")) is None
         assert _counts(db) == (1, 0, 0)
@@ -183,6 +203,7 @@ class TestLaterCall:
 
     def test_a_kept_proof_with_no_assistant_refuses_every_proof_of_its_client(self, db, clerk):
         admitted = admit(db, clerk.issue("oat_1")).assistant
+        clerk.unknown = {"oat_1"}
         db.delete(db.get(Assistant, admitted.assistant_id))
         db.commit()
 
@@ -209,6 +230,164 @@ class TestLaterCall:
 
         assert admit(db, clerk.issue("oat_2")) is None
         assert [t.token for t in _rows(db, AssistantToken)] == ["oat_1"]
+
+
+def _tokens(db) -> list[str]:
+    return [kept.token for kept in _rows(db, AssistantToken)]
+
+
+def _unavailable(client_id):
+    raise ClerkUnavailable("Clerk's GET /oauth_applications answered 500")
+
+
+class TestAfterDisconnecting:
+    @pytest.fixture
+    def disconnected(self, db, clerk):
+        """An assistant raised to "Delete" with three kept proofs of its first approval, then
+        disconnected with none of them handed back."""
+        admitted = [admit(db, clerk.issue(f"oat_{n}")).assistant for n in (1, 2, 3)]
+        assistant = db.get(Assistant, admitted[0].assistant_id)
+        assistant.step = AssistantStep.delete
+        db.commit()
+        db.delete(assistant)
+        db.commit()
+        clerk.clients_read.clear()
+        return admitted[0]
+
+    def test_a_new_approval_makes_an_assistant_on_make_once_every_proof_is_confirmed_ended(
+        self, db, clerk, disconnected
+    ):
+        admission = admit(db, clerk.issue("oat_new", approval="second"))
+
+        [assistant] = _rows(db, Assistant)
+        assert admission.assistant == AdmittedAssistant(disconnected.user_id, assistant.id)
+        assert (assistant.name, assistant.step) == ("Claude", "make")
+        assert assistant.id != disconnected.assistant_id
+        assert _tokens(db) == ["oat_new"]
+        assert clerk.handed_back == [("oa_client_a", f"oat_{n}") for n in (1, 2, 3)]
+
+    def test_a_proof_clerk_does_not_know_refuses_the_call_and_alone_stays(
+        self, db, clerk, disconnected
+    ):
+        clerk.unknown = {"oat_2"}
+
+        assert admit(db, clerk.issue("oat_new", approval="second")) is None
+
+        assert _tokens(db) == ["oat_2"]
+        assert _rows(db, Assistant) == []
+
+    @pytest.mark.parametrize("token", ["oat_3", "oat_4"], ids=["kept", "refreshed_since"])
+    def test_a_proof_of_the_ended_approval_is_refused_and_connects_nothing(
+        self, db, clerk, disconnected, token
+    ):
+        clerk.issue(token)
+
+        assert admit(db, token) is None
+
+        assert _counts(db) == (1, 0, 0)
+
+    def test_proofs_a_failed_hand_back_left_are_handed_back_at_the_next_call(
+        self, db, clerk, disconnected, monkeypatch
+    ):
+        clerk.issue("oat_new", approval="second")
+        with monkeypatch.context() as down:
+            down.setattr(assistant_service, "read_client", _unavailable)
+            assert admit(db, "oat_new") is None
+            assert _tokens(db) == ["oat_1", "oat_2", "oat_3"]
+            assert clerk.handed_back == []
+
+        assert admit(db, "oat_new").assistant is not None
+        assert _tokens(db) == ["oat_new"]
+
+    def test_one_disconnected_again_during_the_call_is_refused(
+        self, db, clerk, disconnected, monkeypatch
+    ):
+        clerk.issue("oat_new", approval="second")
+
+        def hand_back_then_another_comes_and_goes(session, user_id, client_id):
+            assert hand_back_proofs(session, user_id, client_id)
+            with Session(engine) as other:
+                other.add(AssistantToken(user_id=user_id, client_id=client_id, token="oat_other"))
+                other.commit()
+            return True
+
+        monkeypatch.setattr(
+            assistant_service, "hand_back_proofs", hand_back_then_another_comes_and_goes
+        )
+
+        assert admit(db, "oat_new") is None
+        assert _tokens(db) == ["oat_other"]
+        assert _rows(db, Assistant) == []
+
+
+class TestHandBackProofs:
+    def _keep(self, db, user, token, client_id="client_a", assistant=None) -> None:
+        db.add(
+            AssistantToken(
+                user_id=user.id,
+                client_id=client_id,
+                token=token,
+                assistant_id=assistant and assistant.id,
+            )
+        )
+        db.commit()
+
+    def test_takes_only_the_users_proofs_of_the_client_with_no_assistant(
+        self, db, clerk, existing_user, other_user
+    ):
+        assistant = Assistant(user_id=existing_user.id, name="Claude")
+        db.add(assistant)
+        db.commit()
+        clerk.issue("oat_left")
+        self._keep(db, existing_user, "oat_left")
+        self._keep(db, existing_user, "oat_connected", assistant=assistant)
+        self._keep(db, existing_user, "oat_another_client", "client_b")
+        self._keep(db, other_user, "oat_another_user")
+
+        assert hand_back_proofs(db, existing_user.id, "client_a") is True
+
+        assert clerk.handed_back == [("oa_client_a", "oat_left")]
+        assert _tokens(db) == ["oat_connected", "oat_another_client", "oat_another_user"]
+
+    def test_asks_clerk_nothing_when_none_is_left(self, db, clerk, existing_user):
+        assert hand_back_proofs(db, existing_user.id, "client_a") is True
+        assert (clerk.clients_read, clerk.handed_back) == ([], [])
+
+    def test_a_stop_loses_no_ending_already_confirmed(
+        self, db, clerk, existing_user, monkeypatch
+    ):
+        for token in ("oat_1", "oat_2"):
+            clerk.issue(token)
+            self._keep(db, existing_user, token)
+
+        def stop_at_the_second(application_id, token):
+            if token == "oat_2":
+                raise KeyboardInterrupt
+            return True
+
+        monkeypatch.setattr(assistant_service, "end_approval", stop_at_the_second)
+        with pytest.raises(KeyboardInterrupt):
+            hand_back_proofs(db, existing_user.id, "client_a")
+        db.rollback()
+
+        assert _tokens(db) == ["oat_2"]
+
+    def test_a_proof_another_call_handed_back_meanwhile_is_not_left(
+        self, db, clerk, existing_user, monkeypatch
+    ):
+        clerk.issue("oat_1")
+        self._keep(db, existing_user, "oat_1")
+
+        def another_call_was_first(application_id, token):
+            with Session(engine) as other:
+                [kept] = other.exec(select(AssistantToken)).all()
+                other.delete(kept)
+                other.commit()
+            return False
+
+        monkeypatch.setattr(assistant_service, "end_approval", another_call_was_first)
+
+        assert hand_back_proofs(db, existing_user.id, "client_a") is True
 
 
 class TestAProofThatOpensNothing:

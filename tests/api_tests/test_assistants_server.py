@@ -62,17 +62,22 @@ class FakeClerk:
         _assert_off_the_event_loop()
         return ClerkClient(f"oa_{client_id}", client_id, "Claude")
 
+    def end_approval(self, application_id: str, token: str) -> bool:
+        _assert_off_the_event_loop()
+        return False
+
 
 def _assert_off_the_event_loop() -> None:
     with pytest.raises(RuntimeError):
         asyncio.get_running_loop()
 
 
-@pytest.fixture
+@pytest.fixture(autouse=True)
 def clerk(monkeypatch):
     fake = FakeClerk()
     monkeypatch.setattr(assistant_service, "read_proof", fake.read_proof)
     monkeypatch.setattr(assistant_service, "read_client", fake.read_client)
+    monkeypatch.setattr(assistant_service, "end_approval", fake.end_approval)
     return fake
 
 

@@ -5,9 +5,11 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
-from app.clerk_oauth import ClerkProof
+from app.clerk_oauth import ClerkClient, ClerkProof
+from app.clerk_users import ClerkUnavailable
 from app.config import settings
 from app.dependencies import get_current_app_user, get_viewer
 from app.main import app
@@ -19,6 +21,34 @@ from app.services.assistant import AdmittedAssistant, StepTooLow, admit, require
 from tests.conftest import engine
 
 NOON = datetime(2026, 11, 30, 12, 0, tzinfo=UTC)
+
+
+class FakeClerk:
+    """What Clerk answers the handing back of a disconnected assistant's proofs."""
+
+    def __init__(self):
+        self.available = True
+        self.ends = False
+        self.clients_read: list[str] = []
+        self.handed_back: list[tuple[str, str]] = []
+
+    def read_client(self, client_id: str) -> ClerkClient:
+        self.clients_read.append(client_id)
+        if not self.available:
+            raise ClerkUnavailable("Clerk's GET /oauth_applications answered 500")
+        return ClerkClient(f"oa_{client_id}", client_id, "Claude")
+
+    def end_approval(self, application_id: str, token: str) -> bool:
+        self.handed_back.append((application_id, token))
+        return self.ends
+
+
+@pytest.fixture(autouse=True)
+def clerk(monkeypatch):
+    fake = FakeClerk()
+    monkeypatch.setattr(assistant_service, "read_client", fake.read_client)
+    monkeypatch.setattr(assistant_service, "end_approval", fake.end_approval)
+    return fake
 
 
 def _connect(db, user, name="Claude", *, created_at=NOON, **columns) -> uuid.UUID:
@@ -174,6 +204,85 @@ class TestDisconnecting:
         with Session(engine) as session:
             assert admit(session, "oat_1") is None
         assert [a["id"] for a in _listed(client)] == [str(kept_id)]
+
+
+class TestHandingBack:
+    @pytest.fixture
+    def three_proofs(self, db, existing_user) -> uuid.UUID:
+        """An assistant with two proofs of one client and one of another, beside an assistant
+        with a proof of its own."""
+        assistant_id = _connect(db, existing_user)
+        for token, client_id, owner in (
+            ("oat_1", "client_a", assistant_id),
+            ("oat_2", "client_a", assistant_id),
+            ("oat_3", "client_b", assistant_id),
+            ("oat_4", "client_c", _connect(db, existing_user, "ChatGPT")),
+        ):
+            db.add(
+                AssistantToken(
+                    user_id=existing_user.id, client_id=client_id, token=token, assistant_id=owner
+                )
+            )
+        db.commit()
+        return assistant_id
+
+    def _kept(self, db) -> dict[str, bool]:
+        """Whether each kept proof has an assistant, by token."""
+        db.expire_all()
+        return {
+            kept.token: kept.assistant_id is not None for kept in db.exec(select(AssistantToken))
+        }
+
+    def test_hands_back_each_proof_and_leaves_none(self, client, db, clerk, three_proofs):
+        clerk.ends = True
+
+        assert client.delete(f"/api/assistants/{three_proofs}").status_code == 204
+
+        assert sorted(clerk.handed_back) == [
+            ("oa_client_a", "oat_1"),
+            ("oa_client_a", "oat_2"),
+            ("oa_client_b", "oat_3"),
+        ]
+        assert sorted(clerk.clients_read) == ["client_a", "client_b"]
+        assert self._kept(db) == {"oat_4": True}
+
+    def test_with_clerk_unavailable_still_disconnects_and_leaves_all_three(
+        self, client, db, clerk, three_proofs
+    ):
+        clerk.available = False
+
+        assert client.delete(f"/api/assistants/{three_proofs}").status_code == 204
+
+        assert clerk.handed_back == []
+        assert self._kept(db) == {"oat_1": False, "oat_2": False, "oat_3": False, "oat_4": True}
+        assert [a["name"] for a in _listed(client)] == ["ChatGPT"]
+
+    def test_asks_clerk_only_after_the_response_is_sent(
+        self, client, clerk, three_proofs, monkeypatch
+    ):
+        happened: list[str] = []
+
+        async def recorded_app(scope, receive, send):
+            async def recorded_send(message):
+                await send(message)
+                happened.append(message["type"])
+
+            await app(scope, receive, recorded_send)
+
+        def read_client(client_id: str) -> ClerkClient:
+            happened.append("Clerk asked")
+            return clerk.read_client(client_id)
+
+        monkeypatch.setattr(assistant_service, "read_client", read_client)
+
+        TestClient(recorded_app).delete(f"/api/assistants/{three_proofs}")
+
+        assert happened == [
+            "http.response.start",
+            "http.response.body",
+            "Clerk asked",
+            "Clerk asked",
+        ]
 
 
 @pytest.mark.parametrize("method, body", [("PATCH", {"step": "read"}), ("DELETE", None)])

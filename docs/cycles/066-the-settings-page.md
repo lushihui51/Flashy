@@ -348,7 +348,7 @@ The Privacy page says, under a heading of its own, what connecting an AI assista
 
 **Status**
 
-- [ ]
+- [x]
 
 **Goal**
 
@@ -397,4 +397,10 @@ def hand_back_proofs(db: Session, user_id: uuid.UUID, client_id: str) -> bool:
 
 **Debrief**
 
-None.
+- `uv run pytest tests/api_tests/test_assistant_routes.py -q` prints `14 passed`. `DELETE` hands back each of an assistant's three proofs, of two clients, and leaves none, and another assistant's proof stays. With Clerk unavailable it answers 204, and all three stay with no assistant. A further case holds that Clerk is asked only once the response has been sent.
+- `uv run pytest tests/api_tests/test_assistant_admission.py -q` prints `51 passed`. With every proof confirmed, a new approval makes an assistant on `make`, the one before it having stood on `delete`. With one answered 404, the call is refused and that proof alone stays. A proof of the ended approval is refused, kept or refreshed since. Proofs a failed hand-back left are handed back at the next call. Further cases hold an assistant connected and disconnected again during the call, a proof another call handed back meanwhile, and a stop between two proofs.
+- `uv run pytest tests/api_tests/test_assistants_server.py -q` prints `43 passed`. In all three files Clerk's calls are replaced for every case, and the assertions of the earlier cases stand as they were.
+- On the dev servers as the user, beside the script: a first proof connected "Check of approving again" on "Make", and its knob was moved to "Delete". "Disconnect" was answered in 26 ms and took it off the page. The dev API's own hand-back asked the real Clerk about the made-up client and left the proof kept with no assistant. The proof then got 401, the script's `admit` having handed it back, and none was kept. A second proof of the same client connected it again, on "Make". The same with Clerk and Claude Code waits for the engineer.
+- The check left "Check of approving again" and its made-up proof in the dev database.
+- The full `uv run pytest` prints `609 passed` and one failure, `test_every_cited_record_is_active`, as at T1: cycle 068 changes the file it names. `npm run gen:api` left `frontend/src/api/` unchanged.
+- No departure from guidance; the Details hold none.
