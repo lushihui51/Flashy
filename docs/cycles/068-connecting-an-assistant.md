@@ -123,7 +123,7 @@ Close calls:
 
 **Status**
 
-- [ ]
+- [x]
 
 **Goal**
 
@@ -184,7 +184,23 @@ export default function ConnectSheet(props: ConnectSheetProps): ReactNode;
 
 **Debrief**
 
-None.
+- `npx vitest run src/components/settings/ConnectSheet.test.tsx` prints `8 passed`, and holds every case its line names. Further cases: a browser with no clipboard, the address not loaded yet, and a sheet opened again reading "Copy".
+- `npx vitest run src/pages/SettingsPage.test.tsx` prints `18 passed`, and its cases on connecting an assistant hold every one its line names. Further cases: a list that had not loaded when the sheet opened, and a sheet opened a second time. The earlier cases' assertions stand, and one title now names the button. With any one of eleven parts of the two files taken out or altered, a case fails.
+- In headless Chromium, as a user, at both sizes: "Copy" put `http://localhost:8000/mcp` on the clipboard, the `assistants_url` the API answers. A row put into `assistant` by hand closed the sheet within 2.3 seconds and stood first in the list, and nothing read the list on the interval in the 7 seconds after. At a 24px root nothing scrolled sideways and the whole address was in view, with that address and with one of 49 characters. As a guest, at both sizes, the sheet opened with the same words. Every `/api` request was a `GET`.
+- At 390 by 844 the sheet, its heading, the box, "Copy", both steps, both links and their arrow stand where drawings 63 and 64 have them, to a tenth of a pixel, with "Copy" and with "Copied ✓". With no assistant, the button stands 20px beneath "Let an AI assistant build decks with you.", in the size drawing 63 gives it.
+- Screenshot of the sheet at 390 by 844: `/tmp/claude-1000/s/952407263650/scratchpad/check/sheet-user-390.png`.
+- Both links lead to the maker's own page on adding a service by its address, "Get started with custom connectors using remote MCP" and "Connecting custom MCP servers in ChatGPT", so neither address changed. A press on each opened a tab of its own with the sheet left open.
+- `npx vitest run` over the whole frontend prints `844 passed`, and `npm run lint` and `npm run build` are clean.
+- No departure from guidance; the Details hold none.
+- The assistants "Check of connecting 390" and "Check of connecting 1440" stay in the dev database, under the user `DEV_AUTH_USER_ID` names.
+- For T3: the sheet opens with "Copy" focused by `autoFocus`, since Radix would focus the address, the first control, and the browser would outline it. A guest's `ReadOnlyButton` takes no `autoFocus`, so a guest's sheet needs its own answer. `HowToConnect` in `ConnectSheet.tsx` holds everything under the heading.
+
+Close calls:
+
+- [ ] With several assistants on a phone, the new one can stand out of view once the sheet has closed: it comes first in the list, the button is last, and the page stays where the button was pressed. It was so with the six on the dev user. Scrolling to it would move the page by itself, which the Details do not ask. Read `SettingsPage` in `frontend/src/pages/SettingsPage.tsx`.
+- [ ] While the browser tab is hidden, the list is not read every five seconds: TanStack Query stops its interval there, and the read on the window's focus takes over the moment the user comes back. Read `refetchInterval` in `SettingsPage`.
+- [ ] The address breaks at a hyphen or a slash where it can, and within a word only where it must, since `nameWrap.test.ts` forbids `break-all` in every component. Read `ADDRESS_TEXT_CLASS` in `frontend/src/components/settings/ConnectSheet.tsx`.
+- [ ] A screen reader hears the address's box named by the first step's sentence, since the vocabulary gives the box no word of its own. Read `HowToConnect` in `ConnectSheet.tsx`.
 
 ### T3 — The sheet for a guest
 

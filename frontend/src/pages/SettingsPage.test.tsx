@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -118,6 +118,9 @@ function placesOf(knob: HTMLElement): () => (string | null)[] {
 /** Waits past the last answer, for what it draws. */
 const settled = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)));
 
+const connectButton = () => screen.getByRole('button', { name: 'Connect an assistant' });
+const connectSheet = () => screen.queryByRole('dialog', { name: 'Connect an assistant' });
+
 /** The page's words in order, its headings included. */
 const words = (container: HTMLElement) =>
   [...container.querySelectorAll('h1, h2, p, li')].map((element) => element.textContent);
@@ -137,7 +140,7 @@ describe('SettingsPage', () => {
     expect(rest).toEqual([]);
   });
 
-  it('says "Loading assistants…" while the list loads, and with no assistant shows the line and nothing beneath', async () => {
+  it('says "Loading assistants…" while the list loads, and with no assistant nothing between the line and the button', async () => {
     const { open, opened } = gate();
     server.use(
       http.get(`${BASE}/api/assistants`, async () => {
@@ -159,6 +162,7 @@ describe('SettingsPage', () => {
       expect(words(container)).toEqual(['Settings', 'AI assistants', INVITATION]),
     );
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    expect(screen.getByText(INVITATION).nextElementSibling).toBe(connectButton());
   });
 
   it('says so when the list will not load', async () => {
@@ -327,5 +331,140 @@ describe('SettingsPage', () => {
     expect(await screen.findByText('Could not load assistants.')).toBeInTheDocument();
     await settled();
     expect(places()).toEqual(['Change']);
+  });
+});
+
+describe('SettingsPage, connecting an assistant', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** Lets `ms` pass, and the answers to what was sent meanwhile arrive. */
+  const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+  /** Serves the list as `served` holds it from one read to the next, and draws the page with a
+   * clock the test moves. */
+  async function renderConnecting(assistants: Assistant[], readable = true) {
+    vi.useFakeTimers();
+    const served = { assistants, readable, reads: 0 };
+    server.use(
+      http.get(`${BASE}/api/assistants`, () => {
+        served.reads += 1;
+        if (!served.readable) return HttpResponse.json({}, { status: 500 });
+        return HttpResponse.json({
+          assistants_url: 'https://flashy.test/mcp',
+          assistants: served.assistants,
+        });
+      }),
+    );
+    renderWithProviders(<SettingsPage />, ['/settings']);
+    await pass(100);
+    expect(served.reads).toBe(1);
+    return served;
+  }
+
+  it('has the button beneath the list with no assistant, with one, while the list loads and when it will not load', async () => {
+    const { open, opened } = gate();
+    let status = 200;
+    server.use(
+      http.get(`${BASE}/api/assistants`, async () => {
+        await opened;
+        return HttpResponse.json({ assistants_url: 'x', assistants: [claude] }, { status });
+      }),
+    );
+    const { unmount } = renderWithProviders(<SettingsPage />, ['/settings']);
+    expect(screen.getByText('Loading assistants…').nextElementSibling).toBe(connectButton());
+    open();
+    await screen.findByText('Claude Code');
+    expect(screen.getByRole('list').nextElementSibling).toBe(connectButton());
+    unmount();
+
+    status = 500;
+    renderWithProviders(<SettingsPage />, ['/settings']);
+    expect((await screen.findByRole('alert')).nextElementSibling).toBe(connectButton());
+  });
+
+  it("opens the sheet with the API's address", async () => {
+    await renderConnecting([]);
+    expect(connectSheet()).not.toBeInTheDocument();
+
+    fireEvent.click(connectButton());
+
+    expect(within(connectSheet()!).getByRole('textbox')).toHaveValue('https://flashy.test/mcp');
+  });
+
+  it('closes the sheet once a list read again holds a new assistant, and shows the assistant', async () => {
+    const served = await renderConnecting([claude]);
+    fireEvent.click(connectButton());
+
+    await pass(4900);
+    expect(served.reads).toBe(1);
+    await pass(200);
+    expect(served.reads).toBe(2);
+    expect(connectSheet()).toBeInTheDocument();
+
+    served.assistants = [chatgpt, claude];
+    await pass(5000);
+
+    expect(connectSheet()).not.toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('ChatGPT');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(connectButton()).toHaveFocus();
+  });
+
+  it('leaves the sheet open when a list read again has lost an assistant or will not load', async () => {
+    const served = await renderConnecting([chatgpt, claude]);
+    fireEvent.click(connectButton());
+
+    served.assistants = [claude];
+    await pass(5100);
+    expect(served.reads).toBe(2);
+    expect(connectSheet()).toBeInTheDocument();
+
+    served.readable = false;
+    await pass(5000);
+    expect(served.reads).toBe(3);
+    expect(connectSheet()).toBeInTheDocument();
+    expect(within(connectSheet()!).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('compares with the first list to load after the sheet opened when none had loaded by then', async () => {
+    const served = await renderConnecting([claude], false);
+    fireEvent.click(connectButton());
+
+    served.readable = true;
+    await pass(5100);
+    expect(served.reads).toBe(2);
+    expect(connectSheet()).toBeInTheDocument();
+
+    served.assistants = [chatgpt, claude];
+    await pass(5000);
+    expect(connectSheet()).not.toBeInTheDocument();
+  });
+
+  it('compares with the list as it stands each time the sheet opens', async () => {
+    const served = await renderConnecting([]);
+    fireEvent.click(connectButton());
+    served.assistants = [claude];
+    await pass(5100);
+    expect(connectSheet()).not.toBeInTheDocument();
+
+    fireEvent.click(connectButton());
+    await pass(5100);
+
+    expect(connectSheet()).toBeInTheDocument();
+  });
+
+  it('reads the list no more on the interval once the sheet is closed', async () => {
+    const served = await renderConnecting([claude]);
+    fireEvent.click(connectButton());
+    await pass(5100);
+    expect(served.reads).toBe(2);
+
+    fireEvent.keyDown(connectSheet()!, { key: 'Escape' });
+    expect(connectSheet()).not.toBeInTheDocument();
+    await pass(20_000);
+
+    expect(served.reads).toBe(2);
   });
 });

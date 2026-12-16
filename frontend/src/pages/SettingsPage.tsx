@@ -1,8 +1,10 @@
-import { useReducer } from 'react';
+import { useReducer, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Plus } from 'lucide-react';
 import { disconnectAssistant, moveAssistantStep, readAssistants } from 'src/api/assistant';
 import type { components } from 'src/api/types';
 import AssistantBlock from 'src/components/settings/AssistantBlock';
+import ConnectSheet from 'src/components/settings/ConnectSheet';
 import { failureSentence } from 'src/lib/failureSentence';
 import { usePageTitle } from 'src/lib/pageTitle';
 
@@ -11,6 +13,7 @@ type AssistantsRead = components['schemas']['AssistantsRead'];
 type Step = components['schemas']['AssistantStep'];
 
 const ASSISTANTS_KEY = ['assistants'];
+const CONNECTING_READ_MS = 5000;
 
 /** One assistant's block with the writes on it, so that each assistant's failure and each press
  * being answered is its own. */
@@ -81,8 +84,23 @@ function ConnectedAssistant({ assistant }: { assistant: AssistantRead }) {
 /** "Settings": everything a person sets up in Flashy, for a guest and a user alike. */
 export default function SettingsPage() {
   usePageTitle('Settings');
-  const assistantsQuery = useQuery({ queryKey: ASSISTANTS_KEY, queryFn: readAssistants });
+  const connectButtonRef = useRef<HTMLButtonElement>(null);
+  const [isConnectOpen, setIsConnectOpen] = useState(false);
+  const assistantsQuery = useQuery({
+    queryKey: ASSISTANTS_KEY,
+    queryFn: readAssistants,
+    // The user connects an assistant outside Flashy, so only the list says when they have.
+    refetchInterval: isConnectOpen ? CONNECTING_READ_MS : false,
+  });
   const assistants = assistantsQuery.data?.assistants ?? [];
+
+  // The assistants listed when the sheet opened, or by the first list to load after that; null
+  // until then. One that is not among them has just connected, and the sheet has done its work.
+  const [idsAtOpen, setIdsAtOpen] = useState<string[] | null>(null);
+  if (isConnectOpen && assistantsQuery.data) {
+    if (idsAtOpen === null) setIdsAtOpen(assistants.map(({ id }) => id));
+    else if (assistants.some(({ id }) => !idsAtOpen.includes(id))) setIsConnectOpen(false);
+  }
 
   return (
     <div className="p-4 text-(--color-ink)">
@@ -111,6 +129,25 @@ export default function SettingsPage() {
             ))}
           </ul>
         )}
+
+        <button
+          ref={connectButtonRef}
+          type="button"
+          onClick={() => {
+            setIdsAtOpen(null);
+            setIsConnectOpen(true);
+          }}
+          className="mt-5 tappable flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-(--color-surface) text-base font-semibold"
+        >
+          <Plus aria-hidden="true" strokeWidth={2.4} className="h-4 w-4 shrink-0" />
+          Connect an assistant
+        </button>
+        <ConnectSheet
+          open={isConnectOpen}
+          onClose={() => setIsConnectOpen(false)}
+          triggerRef={connectButtonRef}
+          address={assistantsQuery.data?.assistants_url}
+        />
       </section>
     </div>
   );
