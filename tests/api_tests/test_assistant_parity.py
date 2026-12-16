@@ -15,6 +15,7 @@ from app.assistants_server import TOOLS, RegisteredTool, assistant_tool
 from app.models.assistant import AssistantStep
 from tests.api_tests.test_assistants_server import (
     _answer,
+    _connect,
     _make_deck,
     clerk,
     server,
@@ -58,6 +59,34 @@ ACTS = {
             "cards": [{library["word"]: " oiseau "}],
         },
     ),
+    "change_deck": Act(
+        by_route=lambda client, library: client.patch(
+            f"/api/decks/{library['deck']}",
+            json={
+                "name": " Beasts ",
+                "field_defs": {
+                    "create": [{"client_key": "new-1", "name": " Plural ", "type": "text"}],
+                    "update": [{"id": library["meaning"], "name": " English "}],
+                    "order": ["new-1", library["meaning"], library["word"]],
+                },
+            },
+        ),
+        tool_arguments=lambda library: {
+            "deck_id": library["deck"],
+            "name": " Beasts ",
+            "add_fields": [" Plural "],
+            "rename_fields": [{"id": library["meaning"], "name": " English "}],
+            "field_order": ["Plural", library["meaning"], library["word"]],
+        },
+    ),
+    "change_cards": Act(
+        by_route=lambda client, library: client.patch(
+            f"/api/cards/{library['card']}", json={"values": {library["word"]: " chatte "}}
+        ),
+        tool_arguments=lambda library: {
+            "changes": [{"id": library["card"], "values": {library["word"]: " chatte "}}]
+        },
+    ),
 }
 
 
@@ -81,7 +110,8 @@ def _make_library(client) -> dict[str, str]:
         f"/api/run_cards/{current['run_card_id']}/rate", json={"ratings": {meaning: 4}}
     )
     assert rated.status_code == 200, rated.text
-    return {"deck": animals["id"], "word": word}
+    [card] = animals["cards"]
+    return {"deck": animals["id"], "word": word, "meaning": meaning, "card": card["id"]}
 
 
 @dataclass(frozen=True)
@@ -235,7 +265,8 @@ def test_an_act_leaves_the_same_through_its_route_and_its_tool(
     act_as(existing_user)
     response = ACTS[tool].by_route(client, by_route)
     assert response.is_success, response.text
-    _answer(server, clerk.issue("oat_1", other_user), tool, **ACTS[tool].tool_arguments(by_tool))
+    token = _connect(db, server, clerk, other_user, TOOLS[tool].step)
+    _answer(server, token, tool, **ACTS[tool].tool_arguments(by_tool))
 
     route_after = _read_library(db, existing_user.id)
     tool_after = _read_library(db, other_user.id)

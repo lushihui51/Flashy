@@ -23,7 +23,7 @@ Judgement: On the dev servers, with `DEV_AUTH_USER_ID` and `VITE_DEV_AUTH` comme
 
 **Status**
 
-- [ ]
+- [x]
 
 **Goal**
 
@@ -109,7 +109,15 @@ Guidance: `DeckBatchEdit`'s `client_key` for an added field can be its trimmed n
 
 **Debrief**
 
-None.
+- `uv run pytest tests/api_tests/test_assistant_parity.py -v` prints `7 passed`, among them the acts of `change_deck` and of `change_cards`.
+- `uv run pytest tests/api_tests/test_assistants_server.py -q` prints `53 passed`, and `TestChangingTools` there holds every case its line names. Its further cases: cards of two decks changed in one call; a card named twice; a blank name for a deck, for an added field and for a renamed one; and what each tool offers and says of deleting. With any one of fifteen parts of the two tools, `change_cards` the service or `db_read_cards` taken out or altered, a touch, a check, the scope by user, the `index`, the added field's type and each tool's step among them, a case or an act fails each time.
+- `uv run pytest tests/api_tests/test_cards.py tests/api_tests/test_deck_batch_edit.py tests/api_tests/test_activity_tracking.py` prints `81 passed`, with no existing line of the three files changed. `test_cards.py` gained `test_card_patch_refusals_word_for_word`, which holds the route's three refusals to their exact statuses and words, and which passed on the route as it was before the move.
+- The full `uv run pytest` prints `622 passed` and one failure, `test_every_cited_record_is_active`, as at cycle 066: cycle 068 changes the file it names. `npm run gen:api` left `frontend/src/api/` unchanged.
+- No departure from guidance. `db_update_card_values` became `db_stage_update_card_values`, and the committing form is gone.
+- Not checked: the two tools on the dev servers, which were not running, and with Claude Code. The cycle's judgement covers both.
+- Choices the file left open: `change_cards` refuses the first card at fault in the order given, and with no card it changes nothing and returns nothing. A blank name for the deck reaches the assistant as `name must not be empty`, as from `make_deck`. A field renamed twice in one call keeps the second name, as through the route.
+- To know: two fields cannot swap names in one call, and a field cannot be added under a name the same call frees. Both give `field_name_taken`, as through the route, since `apply_deck_batch_edit` adds before it renames and the database checks each name as it is written. The description of `change_deck` tells an assistant the order.
+- For T2: `_connect` in `tests/api_tests/test_assistants_server.py` gives the proof of an assistant on a step, and the parity test moves its assistant to the step the tool needs. `test_the_protocols_own_client_makes_a_deck_and_reads_it_back` names the six tools there are now. `db_read_cards` in `app/database_ops/card.py` reads those of several cards that are the user's.
 
 ### T2 — The tools that delete
 

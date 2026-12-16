@@ -21,6 +21,7 @@ from app.main import app
 from app.models.assistant import Assistant, AssistantStep
 from app.models.assistant_payloads import DeckWhole
 from app.models.assistant_token import AssistantToken
+from app.models.card_field_value import CardFieldValue
 from app.refusals import Refusal, ThingNotFound
 from app.services import assistant as assistant_service
 from tests.conftest import engine
@@ -131,6 +132,14 @@ def _refusal(server, token: str, tool: str, **arguments) -> dict:
 def _set_step(db, step: AssistantStep) -> None:
     db.exec(select(Assistant)).one().step = step
     db.commit()
+
+
+def _connect(db, server, clerk, user, step: AssistantStep) -> str:
+    """The proof of the one assistant connected, `user`'s, on `step`."""
+    token = clerk.issue("oat_1", user)
+    assert _post(server, "tools/list", token).status_code == 200
+    _set_step(db, step)
+    return token
 
 
 def _make_deck(client, name: str, *cards: tuple[str, str]) -> dict:
@@ -330,8 +339,6 @@ class TestReadingTools:
     def test_a_value_the_database_lacks_reads_as_empty(
         self, db, client, clerk, existing_user, server
     ):
-        from app.models.card_field_value import CardFieldValue
-
         deck = _make_deck(client, "Animals", ("chat", "cat"))
         [card] = deck["cards"]
         meaning = deck["field_defs"][1]["id"]
@@ -589,6 +596,237 @@ class TestMakingTools:
         assert (deck["id"], deck["card_count"]) == (deck_id, 0)
 
 
+class TestChangingTools:
+    @pytest.fixture
+    def token(self, db, server, clerk, existing_user) -> str:
+        return _connect(db, server, clerk, existing_user, AssistantStep.change)
+
+    @pytest.fixture
+    def deck(self, client) -> dict:
+        return _make_deck(client, "Animals", ("chat", "cat"), ("chien", "dog"))
+
+    @pytest.fixture
+    def theirs(self, client, act_as, existing_user, other_user) -> dict:
+        act_as(other_user)
+        deck = _make_deck(client, "Theirs", ("loup", "wolf"))
+        act_as(existing_user)
+        return deck
+
+    def _read(self, client, deck: dict) -> dict:
+        return client.get(f"/api/decks/{deck['id']}").json()
+
+    def test_an_assistant_on_make_changes_nothing(
+        self, db, client, clerk, existing_user, server, deck
+    ):
+        token = _connect(db, server, clerk, existing_user, AssistantStep.make)
+        word = deck["field_defs"][0]["id"]
+        too_low = {"code": "step_too_low", "needed": "change", "held": "make"}
+
+        assert _refusal(server, token, "change_deck", deck_id=deck["id"], name="Other") == too_low
+        changes = [{"id": deck["cards"][0]["id"], "values": {word: "x"}}]
+        assert _refusal(server, token, "change_cards", changes=changes) == too_low
+        assert self._read(client, deck) == deck
+
+    def test_a_deck_is_renamed_and_its_fields_added_renamed_and_put_in_order(
+        self, db, client, server, token, deck
+    ):
+        _make_deck(client, "Made since")
+        word, meaning = (field["id"] for field in deck["field_defs"])
+
+        changed = _answer(
+            server,
+            token,
+            "change_deck",
+            deck_id=deck["id"],
+            name=" Beasts ",
+            add_fields=[" Plural", "Note"],
+            rename_fields=[{"id": meaning, "name": " English "}],
+            field_order=["Plural ", meaning.upper(), word, " Note"],
+        )
+
+        assert (changed["id"], changed["name"]) == (deck["id"], "Beasts")
+        assert [(f["name"], f["type"]) for f in changed["fields"]] == [
+            (name, "text") for name in ("Plural", "English", "Word", "Note")
+        ]
+        plural, english, unchanged, note = (field["id"] for field in changed["fields"])
+        assert (english, unchanged) == (meaning, word)
+        rows = db.exec(
+            select(CardFieldValue).where(
+                CardFieldValue.field_def_id.in_([uuid.UUID(plural), uuid.UUID(note)])
+            )
+        ).all()
+        assert sorted((str(row.card_id), str(row.field_def_id), row.value) for row in rows) == (
+            sorted((card["id"], field, "") for card in deck["cards"] for field in (plural, note))
+        )
+        listed = _answer(server, token, "list_decks")
+        assert [row["name"] for row in listed] == ["Beasts", "Made since"]
+
+    def test_what_is_left_out_of_a_deck_stays(self, client, server, token, deck):
+        fields = [
+            {"id": field["id"], "name": field["name"], "type": "text"}
+            for field in deck["field_defs"]
+        ]
+
+        assert _answer(server, token, "change_deck", deck_id=deck["id"]) == {
+            "id": deck["id"],
+            "name": "Animals",
+            "fields": fields,
+        }
+        assert self._read(client, deck) == deck
+
+        added = _answer(server, token, "change_deck", deck_id=deck["id"], add_fields=["Note"])
+        assert added["name"] == "Animals"
+        assert added["fields"][:2] == fields
+        assert [field["name"] for field in added["fields"][2:]] == ["Note"]
+
+    def _refused_deck(self, server, token, deck, **arguments) -> dict:
+        """The refusal of a change of the deck that would also rename it and, unless `arguments`
+        name others, add the field "Plural"."""
+        arguments = {"name": "Other", "add_fields": ["Plural"], **arguments}
+        return _refusal(server, token, "change_deck", deck_id=deck["id"], **arguments)
+
+    def test_a_name_taken_is_refused_by_its_code(self, client, server, token, deck):
+        other = _make_deck(client, "Taken")
+        word = deck["field_defs"][0]["id"]
+
+        two_added = self._refused_deck(server, token, deck, add_fields=["Note", " Note "])
+        assert two_added == {
+            "code": "field_name_taken",
+            "message": "two added fields have one name",
+        }
+        for arguments, code in (
+            ({"name": "Taken"}, "deck_name_taken"),
+            ({"add_fields": ["Meaning"]}, "field_name_taken"),
+            ({"rename_fields": [{"id": word, "name": "Meaning"}]}, "field_name_taken"),
+        ):
+            assert self._refused_deck(server, token, deck, **arguments)["code"] == code
+        assert self._read(client, deck) == deck
+        assert self._read(client, other) == other
+
+    def test_an_order_or_a_blank_name_refused_says_why_and_writes_nothing(
+        self, client, server, token, deck
+    ):
+        word, meaning = (field["id"] for field in deck["field_defs"])
+        unfit = "order must hold each of the deck's fields once, the added ones included"
+        stray = 'order names "{}", which is neither a field\'s id nor a field this call adds'
+        blank = "a field's name must not be blank"
+
+        for arguments, message in (
+            ({"field_order": [word, "Plural"]}, unfit),
+            ({"field_order": [word, meaning]}, unfit),
+            ({"field_order": [word, meaning, "Plural", word]}, unfit),
+            ({"field_order": [word, word, "Plural"]}, unfit),
+            ({"field_order": []}, unfit),
+            ({"field_order": [word, "Meaning", "Plural"]}, stray.format("Meaning")),
+            ({"add_fields": [" "]}, blank),
+            ({"rename_fields": [{"id": word, "name": ""}]}, blank),
+            ({"name": " "}, "name must not be empty"),
+        ):
+            assert self._refused_deck(server, token, deck, **arguments) == {"message": message}
+        assert self._read(client, deck) == deck
+
+    def test_a_field_of_another_deck_is_not_found(self, client, server, token, deck):
+        other = _make_deck(client, "Other")
+        word, meaning = (field["id"] for field in deck["field_defs"])
+        stray = other["field_defs"][0]["id"]
+
+        for arguments in (
+            {"rename_fields": [{"id": stray, "name": "Mot"}]},
+            {"field_order": [word, meaning, stray, "Plural"]},
+        ):
+            assert self._refused_deck(server, token, deck, **arguments) == {
+                "message": "Field not found",
+                "id": stray,
+            }
+        assert self._read(client, deck) == deck
+        assert self._read(client, other) == other
+
+    def test_cards_of_several_decks_change_and_come_back_whole_in_the_order_given(
+        self, client, server, token, deck
+    ):
+        verbs = _make_deck(client, "Verbs", ("aller", "to go"))
+        _make_deck(client, "Made since")
+        word, meaning = (field["id"] for field in deck["field_defs"])
+        verb, _ = (field["id"] for field in verbs["field_defs"])
+        [go] = verbs["cards"]
+        # The deck lists the card made last first.
+        dog, cat = deck["cards"]
+
+        changed = _answer(
+            server,
+            token,
+            "change_cards",
+            changes=[
+                {"id": cat["id"], "values": {word: "chatte", meaning: ""}},
+                {"id": go["id"], "values": {verb: "s'en aller"}},
+            ],
+        )
+
+        assert changed == [
+            {"id": cat["id"], "values": {word: "chatte", meaning: ""}},
+            {"id": go["id"], "values": go["values"] | {verb: "s'en aller"}},
+        ]
+        whole = _answer(server, token, "read_deck", deck_id=deck["id"])
+        assert whole["cards"] == [changed[0], {"id": dog["id"], "values": dog["values"]}]
+        names = [row["name"] for row in _answer(server, token, "list_decks")]
+        assert (set(names[:2]), names[2]) == ({"Animals", "Verbs"}, "Made since")
+
+    def test_one_card_refused_leaves_every_card_and_is_named_by_its_place(
+        self, client, server, token, deck
+    ):
+        word, meaning = (field["id"] for field in deck["field_defs"])
+        first, second = (card["id"] for card in deck["cards"])
+
+        for refused, message in (
+            ({"id": second, "values": {word: "", meaning: " "}}, "card has no values"),
+            ({"id": first, "values": {meaning: "x"}}, "card is named twice"),
+            (
+                {"id": second, "values": {str(uuid.UUID(int=1)): "x"}},
+                "values references field id(s) not active on this deck: "
+                f"['{uuid.UUID(int=1)}']",
+            ),
+        ):
+            changes = [{"id": first, "values": {word: "x"}}, refused]
+            assert _refusal(server, token, "change_cards", changes=changes) == {
+                "message": message,
+                "index": 1,
+            }
+        assert self._read(client, deck) == deck
+
+    def test_another_users_deck_and_card_are_not_found(
+        self, client, act_as, other_user, server, token, deck, theirs
+    ):
+        word, their_word = (d["field_defs"][0]["id"] for d in (deck, theirs))
+        [their_card] = theirs["cards"]
+
+        assert _refusal(server, token, "change_deck", deck_id=theirs["id"], name="Mine") == {
+            "message": "Deck not found",
+            "id": theirs["id"],
+        }
+        changes = [
+            {"id": deck["cards"][0]["id"], "values": {word: "x"}},
+            {"id": their_card["id"], "values": {their_word: "x"}},
+        ]
+        assert _refusal(server, token, "change_cards", changes=changes) == {
+            "message": "Card not found",
+            "id": their_card["id"],
+        }
+        assert self._read(client, deck) == deck
+        act_as(other_user)
+        assert self._read(client, theirs) == theirs
+
+    def test_neither_offers_a_delete_and_both_say_which_step_does(self, server, token):
+        listed = _post(server, "tools/list", token).json()["result"]["tools"]
+        tools = {tool["name"]: tool for tool in listed}
+
+        for name, offered in (
+            ("change_deck", {"deck_id", "name", "add_fields", "rename_fields", "field_order"}),
+            ("change_cards", {"changes"}),
+        ):
+            assert tools[name]["inputSchema"]["properties"].keys() == offered
+            assert 'that needs the step "Delete"' in " ".join(tools[name]["description"].split())
+
+
 def test_the_protocols_own_client_makes_a_deck_and_reads_it_back(client, clerk, existing_user):
     token = clerk.issue("oat_1", existing_user)
     cards_made = [
@@ -614,6 +852,8 @@ def test_the_protocols_own_client_makes_a_deck_and_reads_it_back(client, clerk, 
                 "read_deck",
                 "make_deck",
                 "make_cards",
+                "change_deck",
+                "change_cards",
             }
 
             async def call(tool: str, **arguments):

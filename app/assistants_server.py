@@ -6,7 +6,8 @@ import inspect
 import json
 import logging
 import uuid
-from collections.abc import AsyncIterator, Callable
+from collections import defaultdict
+from collections.abc import AsyncIterator, Callable, Collection, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import Any
@@ -31,20 +32,33 @@ from app.config import settings
 from app.database import engine
 from app.database_ops.card import db_read_cards_for_deck
 from app.database_ops.deck import db_read_deck, db_read_deck_listings
-from app.database_ops.field_def import db_read_field_defs
+from app.database_ops.field_def import db_read_field_defs, db_read_field_defs_for_decks
+from app.mastery.config import get_mastery_strategy
 from app.models.assistant import AssistantStep
 from app.models.assistant_payloads import (
+    CardChange,
     CardShown,
     DeckListed,
     DeckShown,
     DeckWhole,
+    FieldRename,
     FieldShown,
+)
+from app.models.card import Card
+from app.models.deck import Deck
+from app.models.deck_payloads import (
+    DeckBatchEdit,
+    FieldDefBatchCreate,
+    FieldDefBatchOps,
+    FieldDefBatchUpdate,
 )
 from app.models.field_def import FieldDef, FieldDefCreate, FieldType
 from app.refusals import Refusal, ThingNotFound
 from app.services.assistant import AdmittedAssistant, Admission, StepTooLow, admit, require_step
+from app.services.card_change import change_cards as change_cards_service
 from app.services.card_create import create_cards
-from app.services.card_values import CardValuesError
+from app.services.card_values import CardValuesError, is_blank
+from app.services.deck_batch_edit import apply_deck_batch_edit
 from app.services.deck_create import create_deck_atomic
 
 MCP_PATH = "/mcp"
@@ -143,6 +157,17 @@ def _fields_shown(fields: list[FieldDef]) -> list[FieldShown]:
     return [FieldShown(id=field.id, name=field.name, type=field.type) for field in fields]
 
 
+def _deck_shown(db: Session, user_id: uuid.UUID, deck: Deck) -> DeckShown:
+    fields = _fields_shown(db_read_field_defs(db, deck.id, user_id))
+    return DeckShown(id=deck.id, name=deck.name, fields=fields)
+
+
+def _card_shown(card: Card, fields: Sequence[FieldDef]) -> CardShown:
+    """`fields` are those of the card's deck."""
+    held = {value.field_def_id: value.value for value in card.values}
+    return CardShown(id=card.id, values={field.id: held.get(field.id, "") for field in fields})
+
+
 @assistant_tool(AssistantStep.read)
 def read_deck(db: Session, user_id: uuid.UUID, deck_id: uuid.UUID) -> DeckWhole:
     """Reads one deck whole: its name, its fields in order, and every card, the one worked on
@@ -152,16 +177,11 @@ def read_deck(db: Session, user_id: uuid.UUID, deck_id: uuid.UUID) -> DeckWhole:
     if deck is None:
         raise ThingNotFound("Deck", deck_id)
     fields = db_read_field_defs(db, deck_id, user_id)
-    cards = []
-    for card in db_read_cards_for_deck(db, deck_id, user_id):
-        held = {value.field_def_id: value.value for value in card.values}
-        values = {field.id: held.get(field.id, "") for field in fields}
-        cards.append(CardShown(id=card.id, values=values))
     return DeckWhole(
         id=deck.id,
         name=deck.name,
         fields=_fields_shown(fields),
-        cards=cards,
+        cards=[_card_shown(card, fields) for card in db_read_cards_for_deck(db, deck_id, user_id)],
     )
 
 
@@ -177,11 +197,7 @@ def make_deck(db: Session, user_id: uuid.UUID, name: str, fields: list[str]) -> 
         name,
         [FieldDefCreate(name=field_name, type=FieldType.text) for field_name in fields],
     )
-    return DeckShown(
-        id=deck.id,
-        name=deck.name,
-        fields=_fields_shown(db_read_field_defs(db, deck.id, user_id)),
-    )
+    return _deck_shown(db, user_id, deck)
 
 
 @assistant_tool(AssistantStep.make)
@@ -193,6 +209,95 @@ def make_cards(
     and a card has at least one value. It makes all of the cards or none: a refusal names the
     first card refused by its place in the list, counted from 0."""
     return [card.id for card in create_cards(db, user_id, deck_id, cards)]
+
+
+def _field_name(name: str) -> str:
+    if is_blank(name):
+        raise ValueError("a field's name must not be blank")
+    return name.strip()
+
+
+def _check_field_order(
+    field_order: list[str], field_ids: Collection[uuid.UUID], added: Collection[str]
+) -> None:
+    """Raises ThingNotFound for an id not among `field_ids`, and ValueError for an entry that is
+    neither an id nor, once trimmed, a name in `added`, or for an order that does not hold each of
+    both once."""
+    ordered: list[uuid.UUID | str] = []
+    for entry in field_order:
+        if entry.strip() in added:
+            ordered.append(entry.strip())
+            continue
+        try:
+            field_id = uuid.UUID(entry)
+        except ValueError:
+            raise ValueError(
+                f'order names "{entry}", which is neither a field\'s id nor a field this call adds'
+            ) from None
+        if field_id not in field_ids:
+            raise ThingNotFound("Field", field_id)
+        ordered.append(field_id)
+    if len(ordered) != len(field_ids) + len(added) or set(ordered) != {*field_ids, *added}:
+        raise ValueError("order must hold each of the deck's fields once, the added ones included")
+
+
+@assistant_tool(AssistantStep.change)
+def change_deck(
+    db: Session,
+    user_id: uuid.UUID,
+    deck_id: uuid.UUID,
+    name: str | None = None,
+    add_fields: list[str] = [],
+    rename_fields: list[FieldRename] = [],
+    field_order: list[str] | None = None,
+) -> DeckShown:
+    """Changes one deck: renames it, and adds, renames and reorders its fields. What is left out
+    stays as it is. add_fields holds the names of new fields, which go after the others and are
+    empty on every card. field_order holds every field of the deck once, in the new order: each by
+    its id, and one this call adds by its name. No two fields of a deck have one name, and fields
+    are added before any is renamed. It makes every change or none, and returns the deck's name and
+    its fields in order. It deletes nothing: that needs the step "Delete"."""
+    deck = db_read_deck(db, deck_id, user_id)
+    if deck is None:
+        raise ThingNotFound("Deck", deck_id)
+    field_ids = {field.id for field in db_read_field_defs(db, deck_id, user_id)}
+
+    added = [_field_name(field_name) for field_name in add_fields]
+    if len(set(added)) != len(added):
+        raise Refusal("field_name_taken", "two added fields have one name")
+    renamed = []
+    for rename in rename_fields:
+        if rename.id not in field_ids:
+            raise ThingNotFound("Field", rename.id)
+        renamed.append(FieldDefBatchUpdate(id=rename.id, name=_field_name(rename.name)))
+    if field_order is not None:
+        _check_field_order(field_order, field_ids, added)
+
+    fields = FieldDefBatchOps(
+        create=[
+            FieldDefBatchCreate(client_key=field_name, name=field_name, type=FieldType.text)
+            for field_name in added
+        ],
+        update=renamed,
+        order=[entry.strip() for entry in field_order or []],
+    )
+    edit = DeckBatchEdit(name=name, field_defs=fields)
+    deck = apply_deck_batch_edit(db, user_id, deck, edit, get_mastery_strategy())
+    return _deck_shown(db, user_id, deck)
+
+
+@assistant_tool(AssistantStep.change)
+def change_cards(db: Session, user_id: uuid.UUID, changes: list[CardChange]) -> list[CardShown]:
+    """Changes cards of any of the user's decks, each given as its id and its new values keyed by
+    the id of the field each belongs to, and returns them whole in the order given. A field left
+    out keeps its value, an empty value empties it, and a card keeps at least one value. It changes
+    all of the cards or none: a refusal of a card's values names the card by its place in the list,
+    counted from 0. It deletes nothing: that needs the step "Delete"."""
+    cards = change_cards_service(db, user_id, [(change.id, change.values) for change in changes])
+    fields_by_deck: dict[uuid.UUID, list[FieldDef]] = defaultdict(list)
+    for field in db_read_field_defs_for_decks(db, {card.deck_id for card in cards}):
+        fields_by_deck[field.deck_id].append(field)
+    return [_card_shown(card, fields_by_deck[card.deck_id]) for card in cards]
 
 
 def _admit(token: str) -> Admission | None:

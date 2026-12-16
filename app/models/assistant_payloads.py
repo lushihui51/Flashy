@@ -1,5 +1,6 @@
-"""What the assistants' server's tools return, as an AI assistant sees it, holding no readiness,
-mastery, practice or run; and a user's connected assistants, as the user sees and sets them."""
+"""What the assistants' server's tools take and return, as an AI assistant sees it, holding no
+readiness, mastery, practice or run; and a user's connected assistants, as the user sees and sets
+them."""
 
 import uuid
 from datetime import date
@@ -38,6 +39,18 @@ class DeckShown(AppModel):
 
 class DeckWhole(DeckShown):
     cards: list[CardShown]
+
+
+class FieldRename(AppModel):
+    id: uuid.UUID
+    # The new name.
+    name: str
+
+
+class CardChange(AppModel):
+    id: uuid.UUID
+    # The new values alone, by the field's id; "" empties one.
+    values: dict[uuid.UUID, str]
 
 
 class AssistantRead(AppModel):
