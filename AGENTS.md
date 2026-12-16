@@ -12,8 +12,10 @@
 - Run Python through `uv run` or inside .venv.
 - Run frontend tests with `npx vitest run` in frontend/ rather than `npm run test`.
   - Reason: npm run test is watch mode and does not exit
-- Dry-run a new migration on a `pg_dump` copy of the dev database, then apply it with `alembic upgrade head` in the task that writes it.
+- Dry-run a new migration on a `pg_dump` copy of the dev database, then apply it with `alembic upgrade head` in the task that writes it, keeping the dump until that task is committed.
   - Reason: fastapi dev reloads new models before the schema
+- Before reverting an applied migration, take the dev database back past it with `alembic downgrade`; where it has no downgrade, restore the dump, once the human agrees.
+  - Reason: alembic fails on a revision whose file is gone
 - See a page of the running app, or check a frontend change, in headless Chromium through playwright-core, from the scratchpad against localhost:5173.
 - Comment or uncomment `DEV_AUTH_USER_ID` in .env and `VITE_DEV_AUTH` in frontend/.env together, then restart the API: uncommented, the running app shows a user's view; commented out, a guest's.
   - Reason: ADR 145, ADR 132
