@@ -297,7 +297,7 @@ Guidance: Radix's `onValueChange` follows a drag and `onValueCommit` fires when 
 
 **Status**
 
-- [ ]
+- [x]
 
 **Goal**
 
@@ -337,7 +337,12 @@ The Privacy page says, under a heading of its own, what connecting an AI assista
 
 **Debrief**
 
-None.
+- `npx vitest run src/pages/PrivacyPage.test.tsx` prints `3 passed`. Its case that shows each heading over its words in order holds the section between "What Flashy keeps" and "Who else has it", and the new sentence under the latter.
+- In headless Chromium, as a user and as a guest, at 390 by 844 and at 1440 by 900, `/privacy` shows "AI assistants" below "What Flashy keeps" and above "Who else has it", its heading and words in the sizes, weights and colour drawing 17 gives them, and nothing scrolls sideways.
+- On the dev servers as the user, beside the script on port 8765: Settings, opened from the menu, did not list "Check of Settings"; a first call of `list_decks` gave the user's decks; Settings, opened from the menu again, listed it first, on "Make". Its knob was dragged to "Read", and `make_deck` with the same proof gave `{"code": "step_too_low", "needed": "make", "held": "read"}` and made no deck. "Disconnect" took it off the page, and the same proof then got 401. The same with Claude Code waits for the engineer.
+- The check left one made-up proof in the dev database, kept with no assistant, for the client `check_066_t4`.
+- `npx vitest run` over the whole frontend prints `829 passed`, and `npm run lint` and `npm run build` are clean.
+- No departure from guidance; the Details hold none.
 
 ### T5 — A disconnected assistant approved again
 

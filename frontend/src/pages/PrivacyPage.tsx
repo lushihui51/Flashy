@@ -12,8 +12,8 @@ function Part({ heading, children }: { heading: string; children: ReactNode }) {
   );
 }
 
-/** "Privacy": who runs Flashy, what it keeps about a person and why, who else holds it, how a
- * user deletes it, and where to write. */
+/** "Privacy": who runs Flashy, what it keeps about a person and why, what an AI assistant reaches
+ * of it, who else holds it, how a user deletes it, and where to write. */
 export default function PrivacyPage() {
   usePageTitle('Privacy');
 
@@ -38,9 +38,15 @@ export default function PrivacyPage() {
           give, and when you started your first run. And your time zone, so dates show in your own
           time.
         </Part>
+        <Part heading="AI assistants">
+          An AI assistant reaches your decks and cards only if you connect it, and only as far as
+          you let it. What it reads goes to the company that runs it. What it does in Flashy counts
+          as done by you. You can disconnect it in Settings at any time.
+        </Part>
         <Part heading="Who else has it">
-          Flashy sells nothing, shares nothing and has no ads or tracking. Clerk holds your sign-in,
-          and everything else is stored on Railway, the service that runs Flashy's server.
+          Flashy sells nothing, shares nothing you don't share yourself, and has no ads or tracking.
+          Clerk holds your sign-in, and everything else is stored on Railway, the service that runs
+          Flashy's server.
         </Part>
         <Part heading="Deleting it">
           "Delete account", in your account, deletes your account and everything in it at once. It
