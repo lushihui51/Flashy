@@ -206,7 +206,7 @@ Close calls:
 
 **Status**
 
-- [ ]
+- [x]
 
 **Goal**
 
@@ -259,4 +259,21 @@ Guidance: a modal Radix dialog sets `pointer-events: none` on `body` while it is
 
 **Debrief**
 
-None.
+- `npx vitest run src/components/settings/ConnectSheet.test.tsx` prints `9 passed`. Its case for a guest holds everything its line names, and Space on each control too.
+- `npx vitest run src/components/ui/BottomSheet.test.tsx` prints `8 passed`, and holds every case its line names. Further cases: a press by mouse that begins while dimmed, a press on "Log in", and a press on what the sheet holds.
+- `grep -c "ADR 134" frontend/src/components/shell/GuestScrim.tsx` prints `0`, and `test_every_cited_record_is_active`, which failed since cycle 065, passes.
+- In headless Chromium as a guest, at both sizes, everything its line names held: what lies at each of the four centres, the press over "Claude", the two presses of Escape, and "Log in", after which neither scrim nor sheet was left and Clerk's email box took "abc". So did a press on the banner, on the page above the sheet, and Enter and Space on the greyed controls. No tab opened, and every `/api` request was a `GET`. A press by touch is unchecked in a browser.
+- Screenshots at 390 by 844: the greyed sheet in `/tmp/claude-1000/s/952407263650/scratchpad/check/guest-sheet-390.png`, and the screen dimmed over it in `/tmp/claude-1000/s/952407263650/scratchpad/check/guest-sheet-dimmed-390.png`.
+- In headless Chromium as a user, at both sizes, "New" and "Connect an assistant" each closed on a press outside and on Escape. The cases of `BottomSheet.test.tsx` stand for the account sheet.
+- With the sheet open, a call of `list_decks` to the scratchpad's server connected an assistant, and the sheet closed 4.8 seconds after it, at both sizes, with the assistant first in the list. The approval itself and Claude Code's first request wait for the engineer.
+- With any one of eleven parts of the five files taken out or altered, or with the context given to the page alone, a case fails. The last is the close call of T1: the new case in `AppShell.test.tsx` dims the screen over the shell's own sheet "New".
+- `npx vitest run` over the whole frontend prints `855 passed`, and `npm run lint` and `npm run build` are clean.
+- Departure: on "Log in" the sheet closes itself as the press begins, and is not left to Radix's own closing. The installed Radix answers every press outside at its click, by mouse as by touch, and until then the open dialog would keep that click from "Log in".
+- Departure: the sheet prevents `onPointerDownOutside` and not `onInteractOutside`, since Radix already ignores focus moving out of a modal dialog.
+- The assistants "Check of the sheet 390" and "Check of the sheet 1440", each with a made-up proof, stay in the dev database, under the user `DEV_AUTH_USER_ID` names.
+
+Close calls:
+
+- [ ] The cycle's judgement on the dev servers: only the engineer can approve Claude Code in a browser and log in with an account that has no assistant.
+- [ ] A press by touch on the dimmed screen over the sheet: no device can reach the dev server. The tests send a touch's events in jsdom, which does not decide where a click lands. Read `notePress` in `frontend/src/components/ui/BottomSheet.tsx` and `swallowNextClick` in `frontend/src/components/ui/Scrim.tsx`.
+- [ ] Every `Scrim` now takes presses whatever lies around it, the one beneath a picker's or a rating's list included, and not the dimmed screen's alone. Neither list was opened in the browser; their tests pass. Read `Scrim` in `frontend/src/components/ui/Scrim.tsx`.

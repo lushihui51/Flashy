@@ -66,7 +66,12 @@ export default function Scrim({ lit, onDismiss, strength }: ScrimProps): ReactNo
     <div
       data-testid="scrim"
       className={`fixed inset-0 z-50 ${DIMMING[strength]}`}
-      style={holes.length > 0 ? { clipPath: holeClipPath(holes) } : undefined}
+      style={{
+        // An open modal dialog takes presses away from everything outside it, and this scrim can
+        // lie over one.
+        pointerEvents: 'auto',
+        clipPath: holes.length > 0 ? holeClipPath(holes) : undefined,
+      }}
       onPointerDown={(event) => {
         // Keeps focus where it is, so a user typing in a lit control is still typing there once
         // the scrim is gone.

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { useContext, useSyncExternalStore } from 'react';
+import { useContext, useEffect, useSyncExternalStore } from 'react';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
@@ -392,5 +392,53 @@ describe("AppShell guest's dimmed screen", () => {
     await act(() => router.navigate(-1));
     expect(startRun()).toBeInTheDocument();
     expect(scrim()).not.toBeInTheDocument();
+  });
+
+  it("dims the screen over the shell's own sheet, which one Escape or one press leaves open and a press on Log in closes", async () => {
+    const user = userEvent.setup();
+    server.use(http.get('*/api/decks', () => HttpResponse.json([])));
+    let dimScreen = () => {};
+    function Page() {
+      const guard = useUserGuard();
+      useEffect(() => {
+        dimScreen = () => guard(() => {});
+      }, [guard]);
+      return null;
+    }
+    const router = createMemoryRouter(
+      createRoutesFromElements(
+        <Route element={<AppShell />}>
+          <Route path="/" element={<Page />} />
+        </Route>,
+      ),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    const sheet = () => screen.queryByRole('dialog', { name: 'New' });
+    // The sheet's own overlay is a scrim too, and only the dimmed screen's stands above it.
+    const guestScrim = () =>
+      screen.queryAllByTestId('scrim').find((scrim) => scrim.classList.contains('z-50'));
+    const logIn = screen.getByRole('button', { name: 'Log in' });
+    await user.click(screen.getByRole('button', { name: 'New' }));
+
+    act(() => dimScreen());
+    expect(guestScrim()).toBeDefined();
+    await user.keyboard('{Escape}');
+    expect(guestScrim()).toBeUndefined();
+    expect(sheet()).toBeInTheDocument();
+
+    act(() => dimScreen());
+    await user.click(guestScrim()!);
+    expect(guestScrim()).toBeUndefined();
+    expect(sheet()).toBeInTheDocument();
+
+    act(() => dimScreen());
+    await user.click(logIn);
+    expect(guestScrim()).toBeUndefined();
+    expect(sheet()).not.toBeInTheDocument();
+    expect(openSignIn).toHaveBeenCalledTimes(1);
   });
 });

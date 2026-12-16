@@ -2,7 +2,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useRef } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { mockSignedIn, mockSignedOut } from 'src/test/mocks/clerk';
 import ConnectSheet from 'src/components/settings/ConnectSheet';
+import { GuestScrimContext } from 'src/lib/viewer';
 
 const ADDRESS = 'https://flashy.test/mcp';
 
@@ -37,6 +40,8 @@ const press = (name: string) =>
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllEnvs();
+  mockSignedIn();
   Reflect.deleteProperty(navigator, 'clipboard');
 });
 
@@ -138,5 +143,50 @@ describe('ConnectSheet', () => {
       ['Claude', 'https://support.claude.com/en/articles/11175166', '_blank', 'noreferrer'],
       ['ChatGPT', 'https://help.openai.com/en/articles/12584461', '_blank', 'noreferrer'],
     ]);
+  });
+
+  it('shows a guest the same greyed, where a press or Enter on each control dims the screen and does nothing else', async () => {
+    vi.stubEnv('VITE_DEV_AUTH', '');
+    mockSignedOut();
+    const user = userEvent.setup();
+    const writeText = vi.fn(() => Promise.resolve());
+    stubClipboard(writeText);
+    const openPage = vi.spyOn(window, 'open').mockReturnValue(null);
+    const dimScreen = vi.fn();
+    render(
+      <GuestScrimContext.Provider value={{ dimmed: false, dimScreen, logIn: { current: null } }}>
+        <Harness address={ADDRESS} />
+      </GuestScrimContext.Provider>,
+    );
+    const sheet = screen.getByRole('dialog', { name: 'Connect an assistant' });
+    const buttons = ['Copy', 'Claude', 'ChatGPT'].map((name) =>
+      screen.getByRole('button', { name }),
+    );
+
+    expect(sheet.querySelectorAll(':disabled')).toHaveLength(0);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(addressBox()).toHaveValue(ADDRESS);
+    expect(addressBox()).toHaveAttribute('readonly');
+    expect(addressBox().parentElement).toHaveClass('text-(--color-aside)');
+    for (const button of buttons) expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(buttons[0]).toHaveFocus();
+
+    let dimmed = 0;
+    for (const control of [addressBox(), ...buttons]) {
+      await user.click(control);
+      expect(dimScreen).toHaveBeenCalledTimes((dimmed += 1));
+      for (const key of ['{Enter}', ' ']) {
+        control.focus();
+        await user.keyboard(key);
+        expect(dimScreen).toHaveBeenCalledTimes((dimmed += 1));
+      }
+    }
+    await user.click(screen.getByText(/^In the AI assistant of your choice/));
+    expect(dimScreen).toHaveBeenCalledTimes(dimmed);
+
+    expect(writeText).not.toHaveBeenCalled();
+    expect(openPage).not.toHaveBeenCalled();
+    expect(buttons[0]).toHaveTextContent(/^Copy$/);
+    expect(selected()).toBe('');
   });
 });
