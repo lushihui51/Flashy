@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { useSyncExternalStore } from 'react';
+import { useContext, useSyncExternalStore } from 'react';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
@@ -20,7 +20,7 @@ import {
   useUserMock,
 } from 'src/test/mocks/clerk';
 import AppShell from 'src/components/shell/AppShell';
-import { loadHomeAfresh, useWriteGuard } from 'src/lib/viewer';
+import { GuestScrimContext, loadHomeAfresh, useUserGuard } from 'src/lib/viewer';
 
 vi.mock('src/lib/viewer', async (importOriginal) => ({
   ...(await importOriginal<typeof import('src/lib/viewer')>()),
@@ -324,13 +324,18 @@ describe('AppShell example banner', () => {
 });
 
 describe("AppShell guest's dimmed screen", () => {
-  /** A page whose one control would write, beneath the shell, with a second page to go to. */
+  /** A page whose one control does what only a user can, beneath the shell, and which says what
+   * the context tells it of the screen. */
   function GuardedPage() {
-    const guard = useWriteGuard();
+    const guard = useUserGuard();
+    const { dimmed } = useContext(GuestScrimContext);
     return (
-      <button type="button" onClick={() => guard(() => {})}>
-        Start run
-      </button>
+      <>
+        <button type="button" onClick={() => guard(() => {})}>
+          Start run
+        </button>
+        <span>{dimmed ? 'told dimmed' : 'told not dimmed'}</span>
+      </>
     );
   }
 
@@ -354,9 +359,11 @@ describe("AppShell guest's dimmed screen", () => {
     const scrim = () => screen.queryByTestId('scrim');
     const startRun = () => screen.getByRole('button', { name: 'Start run' });
     expect(scrim()).not.toBeInTheDocument();
+    expect(screen.getByText('told not dimmed')).toBeInTheDocument();
 
     await user.click(startRun());
     expect(scrim()).toHaveClass('bg-(--color-ink)/50');
+    expect(screen.getByText('told dimmed')).toBeInTheDocument();
     expect(startRun()).toHaveFocus();
     // No sentence comes with the press: the guest's banner is the shell's one status.
     const statuses = screen.getAllByRole('status');
@@ -367,6 +374,7 @@ describe("AppShell guest's dimmed screen", () => {
     await user.click(screen.getByRole('button', { name: 'Log in' }));
     expect(scrim()).not.toBeInTheDocument();
     expect(openSignIn).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('told not dimmed')).toBeInTheDocument();
 
     await user.click(startRun());
     expect(scrim()).toBeInTheDocument();

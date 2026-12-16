@@ -156,7 +156,7 @@ function LocationProbe() {
 /** Renders the run's page; `dimScreen` stands for the shell's dimming of the screen. */
 function renderRun(runId = 'run1', search = '', dimScreen: () => void = () => {}) {
   return renderWithProviders(
-    <GuestScrimContext.Provider value={dimScreen}>
+    <GuestScrimContext.Provider value={{ dimmed: false, dimScreen, logIn: { current: null } }}>
       <Routes>
         <Route
           path="/runs/:runId"

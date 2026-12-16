@@ -30,7 +30,7 @@ import FormBar from 'src/components/ui/FormBar';
 import FormPart from 'src/components/ui/FormPart';
 import ReadOnlyButton from 'src/components/ui/ReadOnlyButton';
 import SubmitButton from 'src/components/ui/SubmitButton';
-import { useViewer, useWriteGuard } from 'src/lib/viewer';
+import { useUserGuard, useViewer } from 'src/lib/viewer';
 
 type DeckDetail = components['schemas']['DeckDetail'];
 
@@ -419,7 +419,7 @@ function DeckEditorBody({ mode, deckId, deck, cancelTo, returnTo }: DeckEditorBo
   const { revealFirstSentence } = useViewParams();
   const rootRef = useRef<HTMLDivElement>(null);
   const guest = useViewer() === 'guest';
-  const guard = useWriteGuard();
+  const guard = useUserGuard();
   // A guest's press on anything the form holds writes nothing: the guard dims the screen.
   const pressReadOnly = guest ? () => guard(() => {}) : undefined;
 

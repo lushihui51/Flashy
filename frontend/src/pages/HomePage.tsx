@@ -11,7 +11,7 @@ import { failureSentence } from 'src/lib/failureSentence';
 import { usePageTitle } from 'src/lib/pageTitle';
 import { returnAddressParams } from 'src/lib/returnTo';
 import { useViewParams } from 'src/lib/viewParams';
-import { useWriteGuard } from 'src/lib/viewer';
+import { useUserGuard } from 'src/lib/viewer';
 
 type HomeSteps = components['schemas']['HomeSteps'];
 type HomeRun = components['schemas']['HomeRun'];
@@ -172,7 +172,7 @@ function RunSection({
 export default function HomePage() {
   usePageTitle('Home');
   const navigate = useNavigate();
-  const guard = useWriteGuard();
+  const guard = useUserGuard();
   // Nothing invalidates this key: a thing made on any other page shows through the refetch on
   // Home's next mount (ADR 088).
   const homeQuery = useQuery({ queryKey: ['home'], queryFn: readHome });

@@ -62,7 +62,7 @@ function renderCreate(
     }),
   );
   return renderWithProviders(
-    <GuestScrimContext.Provider value={dimScreen}>
+    <GuestScrimContext.Provider value={{ dimmed: false, dimScreen, logIn: { current: null } }}>
       <Routes>
         <Route
           path="/practices/new"

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { renderHook } from '@testing-library/react';
 import { mockLoading, mockSignedIn, mockSignedOut } from 'src/test/mocks/clerk';
-import { GuestScrimContext, useViewer, useWriteGuard } from 'src/lib/viewer';
+import { GuestScrimContext, useUserGuard, useViewer } from 'src/lib/viewer';
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -50,25 +50,26 @@ describe('useViewer', () => {
   });
 });
 
-describe('useWriteGuard', () => {
-  it('the guard runs the write for a user, and for a guest dims the screen and runs nothing', () => {
+describe('useUserGuard', () => {
+  it('runs the act for a user, and for a guest dims the screen and runs nothing', () => {
     vi.stubEnv('VITE_DEV_AUTH', '');
     const dimScreen = vi.fn();
-    const write = vi.fn();
+    const act = vi.fn();
+    const scrim = { dimmed: false, dimScreen, logIn: { current: null } };
     const wrapper = ({ children }: { children: ReactNode }) => (
-      <GuestScrimContext.Provider value={dimScreen}>{children}</GuestScrimContext.Provider>
+      <GuestScrimContext.Provider value={scrim}>{children}</GuestScrimContext.Provider>
     );
     mockSignedIn();
-    const { result, rerender } = renderHook(() => useWriteGuard(), { wrapper });
+    const { result, rerender } = renderHook(() => useUserGuard(), { wrapper });
 
-    result.current(write);
-    expect(write).toHaveBeenCalledTimes(1);
+    result.current(act);
+    expect(act).toHaveBeenCalledTimes(1);
     expect(dimScreen).not.toHaveBeenCalled();
 
     mockSignedOut();
     rerender();
-    result.current(write);
-    expect(write).toHaveBeenCalledTimes(1);
+    result.current(act);
+    expect(act).toHaveBeenCalledTimes(1);
     expect(dimScreen).toHaveBeenCalledTimes(1);
   });
 });

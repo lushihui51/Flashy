@@ -18,7 +18,7 @@ import { usePageTitle } from 'src/lib/pageTitle';
 import { useLeaveForm } from 'src/lib/leaveForm';
 import { internalReturnTo, returnAddressParams } from 'src/lib/returnTo';
 import { useViewParams } from 'src/lib/viewParams';
-import { useViewer, useWriteGuard } from 'src/lib/viewer';
+import { useUserGuard, useViewer } from 'src/lib/viewer';
 
 type CardStandaloneFormProps = {
   mode: 'create' | 'edit';
@@ -102,7 +102,7 @@ function CardStandaloneFormBody({
   const queryClient = useQueryClient();
   const formId = useId();
   const guest = useViewer() === 'guest';
-  const guard = useWriteGuard();
+  const guard = useUserGuard();
   // A guest's press on anything the form holds writes nothing: the guard dims the screen.
   const pressReadOnly = () => guard(() => {});
 

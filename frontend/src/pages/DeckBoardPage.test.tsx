@@ -111,7 +111,7 @@ function renderBoard(
     http.get(`${BASE}/api/runs/:run_id`, () => runRead.clone()),
   );
   return renderWithProviders(
-    <GuestScrimContext.Provider value={dimScreen}>
+    <GuestScrimContext.Provider value={{ dimmed: false, dimScreen, logIn: { current: null } }}>
       <Routes>
         <Route path="/practices/:practiceId/decks/:deckId" element={<DeckBoardPage />} />
         <Route path="/runs/:runId/decks/:deckId" element={<DeckBoardPage />} />

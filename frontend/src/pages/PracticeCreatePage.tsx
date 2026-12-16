@@ -18,7 +18,7 @@ import { usePageTitle } from 'src/lib/pageTitle';
 import { pluralize } from 'src/lib/pluralize';
 import { internalReturnTo, returnAddressParams } from 'src/lib/returnTo';
 import { useViewParams } from 'src/lib/viewParams';
-import { useViewer, useWriteGuard } from 'src/lib/viewer';
+import { useUserGuard, useViewer } from 'src/lib/viewer';
 
 const DECK_PARAM = 'deck';
 
@@ -48,7 +48,7 @@ export default function PracticeCreatePage() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
   const guest = useViewer() === 'guest';
-  const guard = useWriteGuard();
+  const guard = useUserGuard();
   // A guest's press on anything the form holds writes nothing: the guard dims the screen.
   const pressReadOnly = () => guard(() => {});
 

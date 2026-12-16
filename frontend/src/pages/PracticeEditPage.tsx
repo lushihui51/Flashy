@@ -15,7 +15,7 @@ import { useLeaveForm } from 'src/lib/leaveForm';
 import { usePageTitle } from 'src/lib/pageTitle';
 import { internalReturnTo } from 'src/lib/returnTo';
 import { useViewParams } from 'src/lib/viewParams';
-import { useViewer, useWriteGuard } from 'src/lib/viewer';
+import { useUserGuard, useViewer } from 'src/lib/viewer';
 
 /**
  * `/practices/:practiceId/edit`: the practice's Name, and Delete practice. Save lands on
@@ -60,7 +60,7 @@ function PracticeEditBody({ practice }: { practice: components['schemas']['Pract
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const practicePage = `/practices/${practice.id}`;
   const guest = useViewer() === 'guest';
-  const guard = useWriteGuard();
+  const guard = useUserGuard();
   // A guest's press on anything the form holds writes nothing: the guard dims the screen.
   const pressReadOnly = () => guard(() => {});
 

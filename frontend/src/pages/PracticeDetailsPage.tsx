@@ -12,7 +12,7 @@ import PracticeMark from 'src/components/ui/PracticeMark';
 import { failureSentence } from 'src/lib/failureSentence';
 import { usePageTitle } from 'src/lib/pageTitle';
 import { returnAddressParams } from 'src/lib/returnTo';
-import { useViewer, useWriteGuard } from 'src/lib/viewer';
+import { useUserGuard, useViewer } from 'src/lib/viewer';
 
 /** One practice's own page: its mark, name and circle; "Start run" with no active run and
  * "Continue run" with one, beside the pencil to Edit practice; a line per deck, each opening the
@@ -23,7 +23,7 @@ export default function PracticeDetailsPage() {
   const location = useLocation();
   const queryClient = useQueryClient();
   const viewer = useViewer();
-  const guard = useWriteGuard();
+  const guard = useUserGuard();
 
   const practiceQuery = useQuery({
     queryKey: ['practice', practiceId],

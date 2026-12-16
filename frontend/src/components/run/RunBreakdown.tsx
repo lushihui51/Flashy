@@ -17,7 +17,7 @@ import { failureSentence } from 'src/lib/failureSentence';
 import { fieldLabel } from 'src/lib/fieldLabel';
 import { returnAddressParams } from 'src/lib/returnTo';
 import { useViewParams } from 'src/lib/viewParams';
-import { useWriteGuard } from 'src/lib/viewer';
+import { useUserGuard } from 'src/lib/viewer';
 
 type RunBreakdownRead = components['schemas']['RunBreakdownRead'];
 type BreakdownCard = components['schemas']['BreakdownCard'];
@@ -262,7 +262,7 @@ export default function RunBreakdown({
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const guard = useWriteGuard();
+  const guard = useUserGuard();
   const titleId = useId();
   const rowRef = useRef<HTMLButtonElement | null>(null);
   const countsRef = useRef<HTMLDivElement>(null);

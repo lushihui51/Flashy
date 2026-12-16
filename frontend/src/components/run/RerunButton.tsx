@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { rerunRun } from 'src/api/run';
 import { failureSentence } from 'src/lib/failureSentence';
-import { useWriteGuard } from 'src/lib/viewer';
+import { useUserGuard } from 'src/lib/viewer';
 
 type RerunButtonProps = {
   /** The completed run whose practice runs again. */
@@ -17,7 +17,7 @@ type RerunButtonProps = {
 export default function RerunButton({ runId, onError }: RerunButtonProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const guard = useWriteGuard();
+  const guard = useUserGuard();
 
   const rerunMutation = useMutation({
     mutationFn: () => rerunRun(runId),

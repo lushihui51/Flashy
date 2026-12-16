@@ -55,7 +55,7 @@ function mockEditDeck(data: typeof deckDetail = deckDetail) {
 
 function renderEditDeck(deckId = 'd1', search = '', dimScreen: () => void = () => {}) {
   return renderWithProviders(
-    <GuestScrimContext.Provider value={dimScreen}>
+    <GuestScrimContext.Provider value={{ dimmed: false, dimScreen, logIn: { current: null } }}>
       <Routes>
         <Route path="/decks/:deckId/edit" element={<DeckEditor mode="edit" />} />
         <Route path="/decks/:deckId" element={<LocationProbe />} />

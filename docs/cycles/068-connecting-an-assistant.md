@@ -25,7 +25,7 @@ Judgement: On the dev servers, with `DEV_AUTH_USER_ID` and `VITE_DEV_AUTH` comme
 
 **Status**
 
-- [ ]
+- [x]
 
 **Goal**
 
@@ -106,7 +106,18 @@ export function useUserGuard(): (act: () => void) => void;
 
 **Debrief**
 
-None.
+- `grep -rnic "writeguard\|write guard" frontend/src docs/vocabulary.md | grep -vc ":0$"` prints `0`.
+- `frontend/src/lib/viewer.test.tsx` passes, its case "runs the act for a user, and for a guest dims the screen and runs nothing" among them.
+- `frontend/src/components/shell/AppShell.test.tsx` passes: in the case on the guest's dimmed screen, the page beneath the shell reads `dimmed` false, true once the screen dims, and false again once "Log in" has brought it back.
+- In headless Chromium against localhost:5173, at 390 by 844 and at 1440 by 900. As a guest, "Start run" on the page of "French from English", which has no active run, dimmed the screen. A press on the dimming over "Start run" brought it back at the same address, and so did Escape after a second press. As a user, "End run" on an active run's page asked "End this run?", and "Cancel" closed it. Every `/api` request was a `GET`, and the console showed no error. The menu still opened and closed on Escape.
+- The guard is asked by the same lines of the same ten files as before, compared with the commit before this task.
+- `npx vitest run` over the whole frontend prints `829 passed`, and `npm run lint` and `npm run build` are clean.
+- The servers were switched between guest and user by the two variables in their own processes' environment, and neither `.env` nor `frontend/.env` was edited.
+- No departure from guidance; the Details hold none.
+
+Close calls:
+
+- [ ] No test fails if `AppShell` again gives the context to the page alone: nothing in its sheets or menu reads it until T3, whose `BottomSheet` does. The provider now stands outermost in what `AppShell` returns. Read `AppShell` in `frontend/src/components/shell/AppShell.tsx`.
 
 ### T2 — The sheet that shows how to connect
 
