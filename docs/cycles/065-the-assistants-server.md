@@ -517,7 +517,7 @@ Guidance: `MCPServer` of `mcp.server.mcpserver` takes `AuthSettings` with `resou
 
 **Status**
 
-- [ ]
+- [x]
 
 **Goal**
 
@@ -525,10 +525,13 @@ An assistant makes a deck with its fields and fills any deck of its user with ca
 
 **Dependencies**
 
+- T1: `read_client` of `app/clerk_oauth.py`.
 - T4: the registering function of `app/assistants_server.py`, `app/models/assistant_payloads.py`, and `ThingNotFound` of `app/refusals.py`.
 
 **Files**
 
+- `app/clerk_oauth.py`
+- `tests/api_tests/test_clerk_oauth.py`
 - `app/assistants_server.py`
 - `app/models/assistant_payloads.py`
 - `app/services/card_values.py` (new)
@@ -598,4 +601,17 @@ def create_cards(
 
 **Debrief**
 
-None.
+- `uv run pytest tests/api_tests/test_assistant_parity.py -q` prints `5 passed`: the acts of `make_deck` and of `make_cards` with one card, the coverage check over `TOOLS`, a tool on `make` with no act found by that check, and a case that the libraries compared hold a row in every table. With the tool changed to leave no row for an empty value, to leave the deck's `last_activity_at` where it was, to move a card's, or to make fields of another type, the case of that tool fails each time.
+- `uv run pytest tests/api_tests/test_assistants_server.py -q` prints `43 passed`, and holds every case its line names.
+- `uv run pytest tests/api_tests/test_cards.py tests/api_tests/test_auth_scoping.py tests/api_tests/test_activity_tracking.py` prints `48 passed`, and `git diff` shows no change to the three files.
+- `cd frontend && npm run gen:api && git diff --exit-code src/api` exits 0 with no difference.
+- `test_the_protocols_own_client_makes_a_deck_and_reads_it_back` has the protocol's own client connect to the server in the test's process, list exactly the four tools, make a deck of two fields and five cards and read it back; `GET /api/decks` as that user then lists it first.
+- The engineer connected Claude Code to the dev server by approving it, had it make the deck "Animals" of two fields and five cards, found it in Your library and had Claude Code name the decks. The dev database then held one `assistant` row for the account, `Claude Code` on `make` with no number, and its proof in `assistant_token`, kept with it. The deck held five cards and ten values and was first by `last_activity_at`.
+- The engineer's first approval was refused, and the fault was T1's. Claude Code is known to Clerk by a file its maker hosts, and Clerk leaves such clients out of `GET /oauth_applications` unless asked with `client_id_metadata_document=true`, so `read_client` found no record and `admit` refused the call. With the engineer's go-ahead, `app/clerk_oauth.py` and `tests/api_tests/test_clerk_oauth.py` joined this task's Files: `read_client` now adds that parameter for a client id that is an `https://` address, and `test_a_client_known_by_a_hosted_file_is_asked_for_as_one` holds it to that. Its signature, its errors and the query T1 requires are as they were.
+- To know: `app/scripts/clerk_approvals.py` goes through its occasions with clients it registers itself, so none of them would show Clerk changing what it does with a client known by a hosted file.
+- The full `uv run pytest` prints `584 passed` and the one failure T1's Debrief names, `test_every_cited_record_is_active`, which cycle 068 settles.
+- No departure from guidance; the Details hold none.
+- Choices the file left open: `make_cards` with no card makes nothing and does not move the deck. `is_blank` stands beside `reject_unknown_fields` in `app/services/card_values.py`, since the create and the update of a card both ask it.
+- To know: cards made in one call share one `last_activity_at`, the instant of their transaction, so among themselves they are listed by id and not in the order given. Cards a person adds one by one are listed last made first. The batch edit of a deck, in one transaction too, already lists its new cards this way.
+- For cycle 067: a tool that changes or deletes needs an act in `ACTS` in `test_assistant_parity.py`, or the coverage check fails. The comparison reads every table the database has but `assistant` and `assistant_token`, so a table added later fails it until `_names` can name its rows.
+- To read: `create_cards` in `app/services/card_create.py`, which the route and the tool now share.

@@ -140,6 +140,25 @@ class TestReadClient:
         )
         assert sent == [_request("GET", "/oauth_applications", params={"name_query": "client_abc"})]
 
+    def test_a_client_known_by_a_hosted_file_is_asked_for_as_one(self, clerk):
+        client_id = "https://claude.ai/oauth/claude-code-client-metadata"
+        sent = clerk(
+            httpx.Response(
+                200, json={"data": [{"id": "oa_1", "client_id": client_id, "name": "Claude Code"}]}
+            )
+        )
+
+        assert read_client(client_id) == ClerkClient(
+            application_id="oa_1", client_id=client_id, name="Claude Code"
+        )
+        assert sent == [
+            _request(
+                "GET",
+                "/oauth_applications",
+                params={"name_query": client_id, "client_id_metadata_document": "true"},
+            )
+        ]
+
     def test_no_entry_with_the_client_id_raises(self, clerk):
         entry = {"id": "oa_1", "client_id": "client_other", "name": "client_abc"}
         clerk(httpx.Response(200, json={"data": [entry]}))

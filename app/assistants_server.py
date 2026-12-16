@@ -33,9 +33,19 @@ from app.database_ops.card import db_read_cards_for_deck
 from app.database_ops.deck import db_read_deck, db_read_deck_listings
 from app.database_ops.field_def import db_read_field_defs
 from app.models.assistant import AssistantStep
-from app.models.assistant_payloads import CardShown, DeckListed, DeckWhole, FieldShown
+from app.models.assistant_payloads import (
+    CardShown,
+    DeckListed,
+    DeckShown,
+    DeckWhole,
+    FieldShown,
+)
+from app.models.field_def import FieldDef, FieldDefCreate, FieldType
 from app.refusals import Refusal, ThingNotFound
 from app.services.assistant import AdmittedAssistant, Admission, StepTooLow, admit, require_step
+from app.services.card_create import create_cards
+from app.services.card_values import CardValuesError
+from app.services.deck_create import create_deck_atomic
 
 MCP_PATH = "/mcp"
 DOCUMENT_PATH = "/.well-known/oauth-protected-resource/mcp"
@@ -60,7 +70,7 @@ class RegisteredTool:
 TOOLS: dict[str, RegisteredTool] = {}
 
 
-def _refusal(payload: dict[str, str]) -> ToolError:
+def _refusal(payload: dict[str, str | int]) -> ToolError:
     return ToolError(json.dumps(payload, ensure_ascii=False))
 
 
@@ -92,6 +102,8 @@ def assistant_tool(step: AssistantStep) -> Callable[[Callable[..., Any]], Callab
                     raise _refusal(
                         {"message": f"{error.thing} not found", "id": str(error.id)}
                     ) from error
+                except CardValuesError as error:
+                    raise _refusal({"message": str(error), "index": error.index}) from error
                 except ValidationError:
                     # A ValueError, but of data this module built, so a crash.
                     raise
@@ -127,6 +139,10 @@ def list_decks(db: Session, user_id: uuid.UUID) -> list[DeckListed]:
     ]
 
 
+def _fields_shown(fields: list[FieldDef]) -> list[FieldShown]:
+    return [FieldShown(id=field.id, name=field.name, type=field.type) for field in fields]
+
+
 @assistant_tool(AssistantStep.read)
 def read_deck(db: Session, user_id: uuid.UUID, deck_id: uuid.UUID) -> DeckWhole:
     """Reads one deck whole: its name, its fields in order, and every card, the one worked on
@@ -144,9 +160,39 @@ def read_deck(db: Session, user_id: uuid.UUID, deck_id: uuid.UUID) -> DeckWhole:
     return DeckWhole(
         id=deck.id,
         name=deck.name,
-        fields=[FieldShown(id=field.id, name=field.name, type=field.type) for field in fields],
+        fields=_fields_shown(fields),
         cards=cards,
     )
+
+
+@assistant_tool(AssistantStep.make)
+def make_deck(db: Session, user_id: uuid.UUID, name: str, fields: list[str]) -> DeckShown:
+    """Makes a new deck in the user's library, from its name and the names of its fields in
+    order. A deck has at least two fields, each with a name of its own, as "Word" and "Meaning",
+    and no other deck of the user's has its name. The deck starts with no card; make_cards fills
+    it, with the ids of the fields this returns."""
+    deck = create_deck_atomic(
+        db,
+        user_id,
+        name,
+        [FieldDefCreate(name=field_name, type=FieldType.text) for field_name in fields],
+    )
+    return DeckShown(
+        id=deck.id,
+        name=deck.name,
+        fields=_fields_shown(db_read_field_defs(db, deck.id, user_id)),
+    )
+
+
+@assistant_tool(AssistantStep.make)
+def make_cards(
+    db: Session, user_id: uuid.UUID, deck_id: uuid.UUID, cards: list[dict[uuid.UUID, str]]
+) -> list[uuid.UUID]:
+    """Makes new cards in one deck, each given as its values keyed by the id of the field each
+    belongs to, and returns their ids in the order given. A field left out is empty on that card,
+    and a card has at least one value. It makes all of the cards or none: a refusal names the
+    first card refused by its place in the list, counted from 0."""
+    return [card.id for card in create_cards(db, user_id, deck_id, cards)]
 
 
 def _admit(token: str) -> Admission | None:

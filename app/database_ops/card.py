@@ -28,18 +28,12 @@ def db_stage_create_card_field_values(
 def db_stage_create_card(db: Session, deck_id: uuid.UUID, values: dict[uuid.UUID, str]) -> Card:
     """The card is flushed so its id exists for the value rows, which are added but not
     flushed. The returned card does not have `values` loaded; a caller that needs them
-    reads the card back after its own commit, as db_create_card does."""
+    reads the card back after its own commit."""
     card = Card(deck_id=deck_id)
     db.add(card)
     db.flush()
     db_stage_create_card_field_values(db, card.id, values)
     return card
-
-
-def db_create_card(db: Session, deck_id: uuid.UUID, values: dict[uuid.UUID, str]) -> Card:
-    card = db_stage_create_card(db, deck_id, values)
-    db.commit()
-    return _read_card_with_values(db, card.id)
 
 
 def db_read_card(db: Session, card_id: uuid.UUID, user_id: uuid.UUID) -> Card | None:

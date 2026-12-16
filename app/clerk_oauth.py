@@ -82,7 +82,12 @@ def read_proof(token: str) -> ClerkProof | None:
 def read_client(client_id: str) -> ClerkClient:
     """Clerk's record of the client. Raises ClerkUnavailable on any answer but a 2xx, on no
     answer at all, and when no record bears exactly `client_id`."""
-    response = clerk_request("GET", "/oauth_applications", params={"name_query": client_id})
+    params = {"name_query": client_id}
+    # A client known by a file its maker hosts has that file's address as its id, and Clerk
+    # leaves it out of the list unless asked for such clients, which it then lists alone.
+    if client_id.startswith("https://"):
+        params["client_id_metadata_document"] = "true"
+    response = clerk_request("GET", "/oauth_applications", params=params)
     if not response.is_success:
         raise ClerkUnavailable(f"Clerk's GET /oauth_applications answered {response.status_code}")
     # The query also matches a part of a name, and any client can register under a name that

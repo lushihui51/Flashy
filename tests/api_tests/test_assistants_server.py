@@ -6,8 +6,11 @@ import json
 import logging
 import uuid
 
+import httpx2
 import pytest
 from fastapi.testclient import TestClient
+from mcp import Client
+from mcp.client.streamable_http import streamable_http_client
 from sqlmodel import Session, func, select
 
 from app import assistants_server
@@ -465,6 +468,167 @@ class TestRefusals:
 
         assert [c["text"] for c in result["content"]] == ["Error executing tool list_decks"]
         assert _post(server, "tools/list", token).status_code == 401
+
+
+class TestMakingTools:
+    def _make(self, server, token: str, name: str = "Animals") -> tuple[str, str, str]:
+        """The ids of a new deck and of its fields "Word" and "Meaning"."""
+        deck = _answer(server, token, "make_deck", name=name, fields=["Word", "Meaning"])
+        word, meaning = (field["id"] for field in deck["fields"])
+        return deck["id"], word, meaning
+
+    def test_a_deck_made_then_filled_is_read_back_whole_and_is_first(
+        self, client, clerk, existing_user, server
+    ):
+        _make_deck(client, "Older")
+        token = clerk.issue("oat_1", existing_user)
+
+        deck = _answer(server, token, "make_deck", name="Animals", fields=["Word", "Meaning"])
+        assert deck["name"] == "Animals"
+        assert [(f["name"], f["type"]) for f in deck["fields"]] == [
+            ("Word", "text"),
+            ("Meaning", "text"),
+        ]
+        _make_deck(client, "Made since")
+        word, meaning = (field["id"] for field in deck["fields"])
+        cards = [{word: f"mot {n}", meaning: f"word {n}"} for n in range(4)] + [{word: "mot 4"}]
+        ids = _answer(server, token, "make_cards", deck_id=deck["id"], cards=cards)
+
+        whole = _answer(server, token, "read_deck", deck_id=deck["id"])
+        assert {key: whole[key] for key in deck} == deck
+        cards[4][meaning] = ""
+        assert {card["id"]: card["values"] for card in whole["cards"]} == dict(
+            zip(ids, cards, strict=True)
+        )
+        listed = _answer(server, token, "list_decks")
+        assert [row["name"] for row in listed] == ["Animals", "Made since", "Older"]
+        assert listed[0]["card_count"] == 5
+
+    @pytest.mark.parametrize(
+        "refused, message",
+        [
+            ({}, "card has no values"),
+            ({str(uuid.UUID(int=1)): "x"}, "values references field id(s) not active"),
+        ],
+        ids=["no_value", "unknown_field"],
+    )
+    def test_one_card_refused_leaves_none_and_is_named_by_its_place(
+        self, clerk, existing_user, server, refused, message
+    ):
+        token = clerk.issue("oat_1", existing_user)
+        deck_id, word, _ = self._make(server, token)
+
+        refusal = _refusal(
+            server,
+            token,
+            "make_cards",
+            deck_id=deck_id,
+            cards=[{word: "chat"}, refused, {word: "chien"}],
+        )
+
+        assert refusal.keys() == {"message", "index"}
+        assert refusal["index"] == 1
+        assert refusal["message"].startswith(message)
+        assert _answer(server, token, "read_deck", deck_id=deck_id)["cards"] == []
+
+    def test_no_card_makes_nothing_and_leaves_the_deck_where_it_was(
+        self, clerk, existing_user, server
+    ):
+        token = clerk.issue("oat_1", existing_user)
+        older, _, _ = self._make(server, token, "Older")
+        self._make(server, token, "Newer")
+
+        assert _answer(server, token, "make_cards", deck_id=older, cards=[]) == []
+        assert [d["name"] for d in _answer(server, token, "list_decks")] == ["Newer", "Older"]
+
+    def test_a_deck_refused_says_why_and_makes_none(self, clerk, existing_user, server):
+        token = clerk.issue("oat_1", existing_user)
+        self._make(server, token, "Taken")
+
+        blank = _refusal(server, token, "make_deck", name=" ", fields=["Word", "Meaning"])
+        taken = _refusal(server, token, "make_deck", name="Taken", fields=["Word", "Meaning"])
+        one_field = _refusal(server, token, "make_deck", name="Short", fields=["Word"])
+
+        assert blank == {"message": "name must not be empty"}
+        assert taken["code"] == "deck_name_taken"
+        assert one_field["code"] == "too_few_fields"
+        assert [d["name"] for d in _answer(server, token, "list_decks")] == ["Taken"]
+
+    def test_another_users_deck_takes_no_card(
+        self, client, act_as, clerk, existing_user, other_user, server
+    ):
+        act_as(other_user)
+        theirs = _make_deck(client, "Theirs")
+        word = theirs["field_defs"][0]["id"]
+
+        assert _refusal(
+            server,
+            clerk.issue("oat_1", existing_user),
+            "make_cards",
+            deck_id=theirs["id"],
+            cards=[{word: "chat"}],
+        ) == {"message": "Deck not found", "id": theirs["id"]}
+        assert client.get(f"/api/decks/{theirs['id']}").json() == theirs
+
+    def test_an_assistant_on_read_makes_nothing(self, db, clerk, existing_user, server):
+        token = clerk.issue("oat_1", existing_user)
+        deck_id, word, _ = self._make(server, token)
+        _set_step(db, AssistantStep.read)
+        too_low = {"code": "step_too_low", "needed": "make", "held": "read"}
+
+        cards = [{word: "chat"}]
+        assert _refusal(server, token, "make_cards", deck_id=deck_id, cards=cards) == too_low
+        fields = ["Word", "Meaning"]
+        assert _refusal(server, token, "make_deck", name="Other", fields=fields) == too_low
+        [deck] = _answer(server, token, "list_decks")
+        assert (deck["id"], deck["card_count"]) == (deck_id, 0)
+
+
+def test_the_protocols_own_client_makes_a_deck_and_reads_it_back(client, clerk, existing_user):
+    token = clerk.issue("oat_1", existing_user)
+    cards_made = [
+        ("chat", "cat"),
+        ("chien", "dog"),
+        ("loup", "wolf"),
+        ("ours", "bear"),
+        ("âne", ""),
+    ]
+
+    async def use_the_server() -> dict:
+        http = httpx2.AsyncClient(
+            transport=httpx2.ASGITransport(app=app), headers={"Authorization": f"Bearer {token}"}
+        )
+        async with (
+            assistants_server.assistants_lifespan(app),
+            http,
+            Client(streamable_http_client(settings.assistants_url, http_client=http)) as assistant,
+        ):
+            listed = await assistant.list_tools()
+            assert {tool.name for tool in listed.tools} == {
+                "list_decks",
+                "read_deck",
+                "make_deck",
+                "make_cards",
+            }
+
+            async def call(tool: str, **arguments):
+                result = await assistant.call_tool(tool, arguments)
+                assert not result.is_error, result.content
+                return result.structured_content
+
+            deck = await call("make_deck", name="Animals", fields=["Word", "Meaning"])
+            word, meaning = (field["id"] for field in deck["fields"])
+            cards = [{word: front, meaning: back} for front, back in cards_made]
+            await call("make_cards", deck_id=deck["id"], cards=cards)
+            return await call("read_deck", deck_id=deck["id"])
+
+    _make_deck(client, "Older")
+    whole = asyncio.run(use_the_server())
+
+    word, meaning = (field["id"] for field in whole["fields"])
+    assert {(c["values"][word], c["values"][meaning]) for c in whole["cards"]} == set(cards_made)
+    first, _ = client.get("/api/decks").json()
+    assert (first["id"], first["name"], first["card_count"]) == (whole["id"], "Animals", 5)
 
 
 def test_the_app_started_twice_answers_each_time(client, clerk, existing_user):
