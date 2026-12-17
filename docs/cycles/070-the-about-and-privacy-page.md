@@ -115,7 +115,7 @@ The menu's foot holds one block, "About & Privacy", that opens on About and is d
 - "About" and "Privacy" must share one block at the foot of the menu, reading "About & Privacy". It must open one page that shows About or Privacy, switched at its top. (decided)
 - The block must open on About, every time. (decided)
 - The block must link to `/about` and be drawn as the open page's at either address. (decided)
-- The block's link adds an entry to the browser's history, as the menu's other links do.
+- The block's link must add an entry to the browser's history, as the menu's other links do, but at an address of `alsoAt` it must replace the current one, as the switch does. (decided)
 - The block must carry one mark, a shield holding an "i" with a foot. (decided)
 - The mark must be an icon of our own, `AboutPrivacyIcon`, made with `createLucideIcon` from `lucide-react` out of the shapes drawing 52 shows. (decided)
 - `frontend/src/components/shell/AboutPrivacyIcon.ts` holds `const AboutPrivacyIcon: LucideIcon` as its default export. Its shapes, in the library's 24 by 24 box, are four paths: `M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z`, `M12 7.5h.01`, `M10.75 11H12v5` and `M10.5 16h3`.
@@ -157,7 +157,7 @@ export const FOOT_NAV_ITEMS: NavItem[] = [
 - `npx vitest run src/components/shell/SideDrawer.test.tsx` in `frontend/` passes, with these cases among them: `renders Home, Your library, All practices, then About & Privacy and Settings at its foot, in order when open`; `leads About & Privacy to /about`; and `marks About & Privacy as the open page at /about and at /privacy, and no other block`.
 - `grep -nE "label: '(About|Privacy)'" frontend/src/components/shell/navItems.ts` prints nothing.
 - In headless Chromium at 390 by 844, a screenshot of Your library with the menu open matches drawing 52 and the first screen of drawing 63, and a press on the block shows the second screen of drawing 63.
-- In headless Chromium, as a user and as a guest, the cycle's Judgement holds: the block opens About from Your library; after switches by press and by Enter, one press of back shows Your library; and on Privacy the menu draws the block as the open page's and a press on it shows About.
+- In headless Chromium, as a user and as a guest, the cycle's Judgement holds: the block opens About from Your library; after switches by press and by Enter, one press of back shows Your library; and on Privacy the menu draws the block as the open page's and a press on it shows About, from which one press of back shows Your library.
 
 **Debrief**
 
