@@ -185,7 +185,7 @@ Close calls:
 
 **Status**
 
-- [ ]
+- [x]
 
 **Goal**
 
@@ -227,4 +227,15 @@ A guest at a keyboard brings the dimmed screen back with Enter or Space, which d
 
 **Debrief**
 
-None.
+- `npx vitest run src/components/shell` in `frontend/`: `Test Files 10 passed (10)`, `Tests 90 passed (90)`, the four named cases among them. With `GuestScrim.tsx` as it stood before this task, the three new cases in `GuestScrim.test.tsx` failed.
+- `uv run pytest tests/api_tests/test_record_citation_guard.py -q` printed `2 passed in 0.04s`; before this task it failed on `frontend/src/components/shell/GuestScrim.tsx:35: ADR 151 — Superseded by ADR 153`.
+- In headless Chromium, signed out of Clerk, as a guest on French from English's practice page, at 390 by 844 and at 1440 by 900: with "Start run" focused, Enter dimmed the screen, and then Enter, Space and Escape each brought it back with the address `/practices/62a330b3-4e5e-464c-bb82-0715829e1e20` unchanged and focus on "Start run", 6 passes of 6. With the listener closing the screen on Enter and Space but preventing neither, the same check left the screen dimmed after each, "Start run" having been pressed again. In the same check, Enter held on "Start run", one keydown then two with `repeat` true, left the screen dimmed after each and after the key came up, with the address unchanged. The check is `/tmp/claude-1000/s/065010784403/scratchpad/069-T3/check.js`, its output `result-keys.txt` beside it.
+- In the same check, with the screen dimmed and "Log in" focused, Enter and Space each brought the screen back and opened Clerk's dialog, 4 passes of 4; `/tmp/claude-1000/s/065010784403/scratchpad/069-T3/login-enter-390x844.png` shows the dialog.
+- The Judgement but for Safari, in headless Chromium signed out of Clerk at both sizes: every element with the class `dimming` computed `oklab(0.242969 -0.00863966 -0.0223459 / 0.35)` behind the menu, the sheet "+" opens, the picker's list on New practice, the list to rate an answer, "Discard this deck?" after "Cancel" on New deck with "Dimming check" typed, a picture opened from a card, the card sheet and its key, and the screen a guest dims by "Start run"; the picker's list and "Discard this deck?" as a user, the guest's screen as a guest, the rest as both. The card's key, opened from the "i" on a completed run, closed alone, leaving the sheet open and focus on the "i", on Escape, on a press on the "i", on a press in the sheet, on a press above it and on a press on the app's header: 20 passes of 20 over both viewers and sizes. The checks are T1's and T2's, run again as `/tmp/claude-1000/s/065010784403/scratchpad/069-T3/dimming.js` and `/tmp/claude-1000/s/065010784403/scratchpad/069-T3/key.js`, their output `dimming-guest.txt`, `dimming-user.txt`, `result-guest.txt` and `result-user.txt` beside them. The view was switched to a user's for them and back to a guest's after.
+- Tests. Added in `AppShell.test.tsx` but not named by the Done when: `brings the dimmed screen back on Enter and on Space, which press nothing beneath it but Log in`, since the cases in `GuestScrim.test.tsx` assert that a key is prevented and not that the control beneath goes unpressed, which is what the Goal promises; it fails when the listener closes the screen without preventing the key. `stays open on a repeated Enter and prevents it` holds a repeated Space, and a repeat on "Log in", as well. Now asserting something else in `GuestScrim.test.tsx`: `calls onClose on a pointerdown on the scrim, on a pointerdown on a lit element and on Escape, on no key but Escape, Enter and Space, and on none of them once closed`, named before with "on no other key", no longer holds Enter and Space among the keys that leave the screen dimmed, since ADR 153 has them close it.
+- The comment above the lines that add the listeners cites no record now; the comment on the Enter and Space branch of `onKeyDown` cites ADR 153, which a reader changing which key is prevented must read for its Safari consequence.
+- The listeners' effect depends on `logIn` as well as `open`, since `onKeyDown` reads it; `AppShell` passes one ref for its lifetime, so the listeners are still added once each time the screen dims. "Focus inside Log in" is read from the keydown's target, the focused element.
+
+Close calls:
+
+- [ ] Space in Safari, on a Mac or an iPhone, is unchecked: ADR 153 has Safari possibly pressing the focused control although the key was prevented, which would dim the screen again at once; no check here reaches Safari, and the Judgement leaves it to a person on a device. Read `onKeyDown` in `GuestScrim` in `frontend/src/components/shell/GuestScrim.tsx`.

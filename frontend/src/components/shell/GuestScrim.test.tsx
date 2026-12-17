@@ -79,7 +79,7 @@ describe('GuestScrim', () => {
     expect(pressed).toHaveFocus();
   });
 
-  it('calls onClose on a pointerdown on the scrim, on a pointerdown on a lit element and on Escape, on no other key, and on none of them once closed', () => {
+  it('calls onClose on a pointerdown on the scrim, on a pointerdown on a lit element and on Escape, on no key but Escape, Enter and Space, and on none of them once closed', () => {
     const onClose = vi.fn();
     const { rerender } = render(<Harness open onClose={onClose} />);
     const logIn = screen.getByRole('button', { name: 'Log in' });
@@ -106,7 +106,7 @@ describe('GuestScrim', () => {
     expect(escape.defaultPrevented).toBe(false);
     expect(passedOn).toHaveBeenCalledTimes(4);
 
-    for (const key of ['Enter', ' ', 'Tab', 'a']) fireEvent.keyDown(logIn, { key });
+    for (const key of ['Tab', 'a']) fireEvent.keyDown(logIn, { key });
     expect(onClose).toHaveBeenCalledTimes(4);
 
     rerender(<Harness open={false} onClose={onClose} />);
@@ -117,6 +117,55 @@ describe('GuestScrim', () => {
 
     window.removeEventListener('pointerdown', passedOn);
     window.removeEventListener('keydown', passedOn);
+  });
+
+  it('closes on Enter and on Space and prevents each, with focus outside "Log in"', () => {
+    const onClose = vi.fn();
+    render(<Harness open onClose={onClose} />);
+    const pressed = screen.getByRole('button', { name: 'Start run' });
+    pressed.focus();
+
+    for (const [i, key] of ['Enter', ' '].entries()) {
+      const event = createEvent.keyDown(pressed, { key });
+      fireEvent(pressed, event);
+      expect(onClose).toHaveBeenCalledTimes(i + 1);
+      expect(event.defaultPrevented).toBe(true);
+    }
+    expect(pressed).toHaveFocus();
+  });
+
+  it('closes on Enter and on Space and prevents neither, with focus on "Log in"', () => {
+    const onClose = vi.fn();
+    render(<Harness open onClose={onClose} />);
+    const logIn = screen.getByRole('button', { name: 'Log in' });
+    logIn.focus();
+
+    for (const [i, key] of ['Enter', ' '].entries()) {
+      const event = createEvent.keyDown(logIn, { key });
+      fireEvent(logIn, event);
+      expect(onClose).toHaveBeenCalledTimes(i + 1);
+      expect(event.defaultPrevented).toBe(false);
+    }
+    expect(logIn).toHaveFocus();
+  });
+
+  it('stays open on a repeated Enter and prevents it', () => {
+    const onClose = vi.fn();
+    render(<Harness open onClose={onClose} />);
+    const pressed = screen.getByRole('button', { name: 'Start run' });
+    const logIn = screen.getByRole('button', { name: 'Log in' });
+
+    // Held on the control that dimmed the screen, and on "Log in", Space included.
+    for (const target of [pressed, logIn]) {
+      target.focus();
+      for (const key of ['Enter', ' ']) {
+        const event = createEvent.keyDown(target, { key, repeat: true });
+        fireEvent(target, event);
+        expect(event.defaultPrevented).toBe(true);
+      }
+    }
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId('scrim')).toBeInTheDocument();
   });
 
   it('has the lit elements alone take presses beneath a modal dialog while open, and gives them back as they were', () => {
