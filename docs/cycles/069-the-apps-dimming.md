@@ -238,4 +238,4 @@ A guest at a keyboard brings the dimmed screen back with Enter or Space, which d
 
 Close calls:
 
-- [ ] Space in Safari, on a Mac or an iPhone, is unchecked: ADR 153 has Safari possibly pressing the focused control although the key was prevented, which would dim the screen again at once; no check here reaches Safari, and the Judgement leaves it to a person on a device. Read `onKeyDown` in `GuestScrim` in `frontend/src/components/shell/GuestScrim.tsx`.
+- [x] Space in Safari, on a Mac or an iPhone, is unchecked: ADR 153 has Safari possibly pressing the focused control although the key was prevented, which would dim the screen again at once; no check here reaches Safari, and the Judgement leaves it to a person on a device. Read `onKeyDown` in `GuestScrim` in `frontend/src/components/shell/GuestScrim.tsx`. Settled: the engineer pressed Space in Safari, and it works as expected.
