@@ -64,7 +64,7 @@ export default function AboutPrivacyPage(): ReactNode;
 - Drawing 53 shows the switch on both halves. At 390 by 844 the track is 358 by 44 at 16px from the column's sides and 16px beneath the header, fully rounded, with 4px of padding and 4px between the halves; each half is 36 high and fully rounded, its name centred at `text-body`, 600, on a 20px line, in ink on white when chosen and in `--color-aside` on the track when not; and each page's heading starts 20px beneath the track.
 - Drawing 53 binds how the switch looks. Its markup calls the track a list of tabs, and the halves are links all the same.
 - `AboutPage` and `PrivacyPage` need no change: each already pads 16px above its heading, so the switch's own box adds the last 4px.
-- `NavLink` with `replace` gives each link `aria-current="page"` at its own address. The links go in a `<nav>` with no spoken name of its own, since `docs/vocabulary.md` holds none.
+- `NavLink` with `replace` gives each link `aria-current="page"` at its own address. The links must go in a `<nav>` with no spoken name of its own. (decided)
 - In `docs/vocabulary.md`, the row "The page that says what Flashy is" must read, under Where, `the switch at the top of the page "About & Privacy" opens; its heading`, and, under Code, `` `AboutPage`; `/about` ``.
 - In `docs/vocabulary.md`, the row "The page that says what Flashy keeps about a person" must read, under Where, `the switch at the top of the page "About & Privacy" opens; its heading`, and, under Code, `` `PrivacyPage`; `/privacy` ``.
 - Both rows leave the side menu out from this task on, although the menu keeps its two blocks until T2 replaces them.
