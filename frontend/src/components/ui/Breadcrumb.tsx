@@ -39,7 +39,9 @@ export default function Breadcrumb({ places }: BreadcrumbProps): ReactNode {
                     spaces them. */}{' '}
               </>
             )}
-            <span className="min-w-0">{place.label}</span>
+            {/* Underlined so each place reads as something to press; only the name, never the
+                icon or the gap before it. */}
+            <span className="min-w-0 underline underline-offset-3">{place.label}</span>
           </Link>
         </Fragment>
       ))}

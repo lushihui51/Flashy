@@ -123,7 +123,7 @@ Close calls:
 
 **Status**
 
-- [ ]
+- [x]
 
 **Goal**
 
@@ -154,5 +154,11 @@ Each place in the row above a page's heading reads as something to press.
 - In headless Chromium, the cycle's Judgement holds: with the same parts of the API's answers rewritten to one word of 40 letters, a deck's page, Your library, Edit card and the run page have no sideways scroll at default text sizes of 16px and 32px, and the row on a deck's page, a practice's page, the run page and a completed run's page underlines each place's name.
 
 **Debrief**
+
+- In headless Chromium at 390 by 844, signed out of Clerk, the completed run's page shows the row as drawing 23 does: "All practices › French from English" as a guest and "All practices › Commands: Basic" as a user, each name underlined 3px beneath its words, the mark before the second name and the "›" not underlined. On each name the computed `text-decoration-line` was `underline` and `text-decoration-color` `rgb(92, 102, 114)`, equal to the row's `--color-aside` of `#5c6672`; on each link, on the mark and on the "›" it was `none`. `/tmp/claude-1000/s/065010784403/scratchpad/071-T2/m23.png` shows drawing 23 beside the guest's page.
+- With every `name`, `deck_name`, `practice_name` and non-empty `value`, and every entry of `field_names`, rewritten to `Floccinaucinihilipilificationantidisesta` through `page.route`, at default text sizes of 16px and 32px, as a guest and as a user: a deck's page, Your library, Edit card and the run page each had a `scrollWidth` of 390 against a window of 390. The row on a deck's page, a practice's page, the run page and a completed run's page underlined each place's name, by the same computed values as above, with 0 failures for either. At 32px the run page's practice name breaks inside the word and each of its lines is underlined, as `/tmp/claude-1000/s/065010784403/scratchpad/071-T2/guest-32-row-A-completed-run-s-page.png` shows. The check is `/tmp/claude-1000/s/065010784403/scratchpad/071-T2/check.js`, with its output in `result-guest.txt` and `result-user.txt` beside it. The user had no completed run among Home's recent runs, so their completed run's page was read on run `e2ffa63d-757a-427d-8dc2-d8a5bce93ebe`.
+- No test added: the underline is a class no active record requires.
+
+Close calls:
 
 None.
