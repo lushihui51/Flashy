@@ -94,7 +94,7 @@ export default function AboutPrivacyPage(): ReactNode;
 
 Close calls:
 
-- [ ] A half focused from the keyboard shows the browser's own focus ring, a dark outline following its rounded shape, as `/tmp/claude-1000/s/065010784403/scratchpad/070-T1/about-focus-guest-1440x900.png` shows; drawing 53 draws no focused half, and no other link of the app draws a ring of its own. Read `AboutPrivacyPage` in `frontend/src/pages/AboutPrivacyPage.tsx`.
+- [x] A half focused from the keyboard shows the browser's own focus ring, a dark outline following its rounded shape, as `/tmp/claude-1000/s/065010784403/scratchpad/070-T1/about-focus-guest-1440x900.png` shows; drawing 53 draws no focused half, and no other link of the app draws a ring of its own. Read `AboutPrivacyPage` in `frontend/src/pages/AboutPrivacyPage.tsx`. Settled: the engineer accepts the ring as it is.
 - [x] The header in every screenshot shows "Log in" where drawing 53 shows the account's circle, since every check runs signed out of Clerk; the switch and the page beneath it are what this task draws. Settled: the drawing shows a logged-in user's header, which this task does not touch.
 
 ### T2 — The menu's one block
