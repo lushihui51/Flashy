@@ -102,7 +102,7 @@ Close calls:
 
 **Status**
 
-- [ ]
+- [x]
 
 **Goal**
 
@@ -164,7 +164,22 @@ type ScrimProps = {
 
 **Debrief**
 
-None.
+- `npx vitest run src/components/run/RunBreakdown.test.tsx src/components/ui/Scrim.test.tsx src/components/ui/KeyButton.test.tsx` in `frontend/`: `Test Files 3 passed (3)`, `Tests 66 passed (66)`, the four named cases among them.
+- `grep -rn 'key-layer' frontend/src` printed nothing, with exit status 1.
+- In headless Chromium, signed out of Clerk, as a guest on French from English's completed run and as a user on Commands: Basic's, at 390 by 844 and at 1440 by 900, each of Escape, a press on the "i", a press inside the sheet, a press 40px above the sheet and a press on the app's header left the key closed, the sheet open, focus on the "i" (`button Key`) and the address unchanged: 20 passes of 20. Opening the key put focus on the key itself. The key's left edge lay 23px right of the "i"'s, and its top 2.8px (guest) or 3.2px (user) above the "i"'s bottom. The check is `/tmp/claude-1000/s/065010784403/scratchpad/069-T2-fresh/check.js`, its output `result-guest.txt` and `result-user.txt` beside it.
+- In the same check, the elements with the class `dimming` were two at every size and viewer: one at the window's box, `0,0 390x844` or `0,0 1440x900`, and one at the panel's box, as `0,384.2 390x459.8` against the panel's `0,384.2 390x459.8`, rounded `20px 20px 0px 0px` as the panel is; each at an alpha of 0.35. `/tmp/claude-1000/s/065010784403/scratchpad/069-T2-fresh/key-open-user.png` beside `/tmp/claude-1000/s/065010784403/scratchpad/069-T2-fresh/drawing-56C.png` shows the key, the "i" lit in its white ring and the sheet dimmed as drawing 56 does.
+- With Chromium's default text size at 32px, the key's box lay inside the window each time: at 390 by 844, `16,146 358x415` (guest) and `16,437 358x390.6` (user, capped at the height Radix measured and scrolling); at 1440 by 900, `114,415 480x313` and `114,338 480x313`.
+- Tests. Now asserting something else in `RunBreakdown.test.tsx`: `the "i" opens the key, which names the seven marks, and a press on the dimming closes it`, named before with "a tap on the layer", presses `Scrim` in place of `key-layer`, which goes, and now asserts focus on the "i" as well, which the Goal promises; `a second tap on the "i" closes the key` now asserts the sheet stays open too, which the Goal promises and which a press on the "i" could break, since Radix judges it outside the key. Added in `Scrim.test.tsx` but not named by the Done when: `follows the element it dims when its box moves between two frames` and `dims nothing when the element it is given is not mounted, and still catches a press`, since both are what `dims` promises in Details and nothing else fails if either breaks.
+- `Scrim` with `dims` keeps its window-wide element, which catches every press and carries the clip path of the holes, and draws the dimmed box as an element inside it, so the holes are cut from the box by that one clip path.
+- The `<span>` around `KeyButton` lost its `z-3`, which stacked it above `key-layer` and the key drawn in the sheet; it is lit through its hole now.
+- `Popover.Content` prevents an outside interaction on the "i" itself: Radix counts that press as outside the key and then returns no focus, which left focus to wherever the browser put it on the press.
+
+Close calls:
+
+- [ ] Tab and Shift+Tab keep focus on the open key, as Radix's popover loops focus inside its content and the key holds nothing to focus; a keyboard user leaves it by Escape alone, which returns focus to the "i". Read `Popover.Content` in `CardSheetContent` in `frontend/src/components/run/RunBreakdown.tsx`.
+- [ ] With the text at 32px on a phone, Radix moves the key off the place drawing 56 gives it wherever it would leave the window, as for a guest, whose key stood at the top 146px over the card's title; only a person judges how that reads.
+- [x] The key's top lies 2.8px or 3.2px above the "i"'s bottom rather than 3px, since the "i" sits at a fractional height and Radix places the key at whole pixels; only a person can say whether 0.2px reads against drawing 56. Settled: it is the rounding of the offsets the task gives, and 0.2px is under one pixel of any screen.
+- [x] The screenshot's header shows "Log in" where drawing 56 shows the account's circle, since every check runs signed out of Clerk; the header stays undimmed beneath the key, as drawing 56 draws it. Settled: the drawing shows a logged-in user's header, which this task does not touch.
 
 ### T3 — A guest's dimmed screen by keyboard
 

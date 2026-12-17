@@ -1,13 +1,23 @@
-import type { ReactNode } from 'react';
+import type { ComponentPropsWithRef, ReactNode } from 'react';
 
 /** The "i" that opens and closes the key to the marks. `open` says whether the key is showing, and
- * its caller draws the key and keeps that state. */
-export default function KeyButton({ open, onClick }: { open: boolean; onClick: () => void }): ReactNode {
+ * its caller draws the key and keeps that state. Every other prop is passed on to the button, but
+ * for its type, its spoken name, its `aria-expanded` and its class, which it keeps. */
+export default function KeyButton({
+  open,
+  ...props
+}: { open: boolean } & ComponentPropsWithRef<'button'>): ReactNode {
   const face = open ? 'var(--color-ink)' : 'var(--color-surface)';
   const letter = open ? 'var(--color-surface)' : 'var(--color-ink)';
 
   return (
-    <button type="button" aria-label="Key" aria-expanded={open} onClick={onClick} className="block shrink-0">
+    <button
+      {...props}
+      type="button"
+      aria-label="Key"
+      aria-expanded={open}
+      className="block shrink-0"
+    >
       <svg aria-hidden="true" viewBox="0 0 26 28" className="h-[1.75rem] w-[1.625rem]">
         <circle cx={13} cy={15} r={12.25} fill="var(--color-ink)" />
         <circle

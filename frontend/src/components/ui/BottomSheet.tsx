@@ -15,6 +15,8 @@ type BottomSheetProps = {
   /** So focus returns to whatever opened the sheet on close — see SideDrawer's
    * triggerRef for why this is manual rather than Radix's own trigger tracking. */
   triggerRef: RefObject<HTMLButtonElement | null>;
+  /** Set to the sheet's panel while the sheet is open. */
+  panelRef?: RefObject<HTMLDivElement | null>;
   id?: string;
   ariaLabel?: string;
   ariaLabelledBy?: string;
@@ -31,6 +33,7 @@ export default function BottomSheet({
   open,
   onClose,
   triggerRef,
+  panelRef,
   id,
   ariaLabel,
   ariaLabelledBy,
@@ -67,6 +70,7 @@ export default function BottomSheet({
           className="fixed inset-0 z-20 dimming"
         />
         <Dialog.Content
+          ref={panelRef}
           id={id}
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy}

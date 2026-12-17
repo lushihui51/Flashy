@@ -2,25 +2,33 @@ import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } fro
 
 type ScrimProps = {
   /** The elements left lit: the scrim cuts one hole over each one's box, in that element's own
-   * corners, and dims everything else. Each hole follows its box wherever it moves while the
+   * corners, out of whatever it dims. Each hole follows its box wherever it moves while the
    * scrim is mounted. A named element that is not mounted gets no hole. */
   lit: readonly RefObject<HTMLElement | null>[];
+  /** The one element to dim in place of the whole window: the scrim dims that element's box alone,
+   * in its own corners and less the holes, wherever the box moves while the scrim is mounted. An
+   * element that is not mounted is dimmed nowhere. Left out, the whole window dims. */
+  dims?: RefObject<HTMLElement | null>;
   /** Called on a pointerdown on the scrim, which reaches nothing beneath; a caller with a panel
    * closes it. */
   onDismiss?: () => void;
 };
 
-/** Dims the whole screen, above the app's header, but for the elements its caller names. Mount
- * it only while the screen is to be dimmed: the page cannot scroll while it is mounted. A panel
- * drawn with it stacks above `z-50`. */
-export default function Scrim({ lit, onDismiss }: ScrimProps): ReactNode {
+/** Dims the whole screen, or the one element its caller names, above the app's header, but for
+ * the elements its caller names to stay lit. Whatever it dims, it covers the whole screen and
+ * catches every press outside the lit elements. Mount it only while the screen is to be dimmed:
+ * the page cannot scroll while it is mounted. A panel drawn with it stacks above `z-50`. */
+export default function Scrim({ lit, dims, onDismiss }: ScrimProps): ReactNode {
   const [holes, setHoles] = useState<Hole[]>([]);
+  const [dimmed, setDimmed] = useState<Hole | null>(null);
 
-  // The measuring below reads the latest `lit` through this, so a caller that hands a new array
-  // on a re-render restarts neither the measuring nor the scroll lock.
+  // The measuring below reads the latest `lit` and `dims` through these, so a caller that hands a
+  // new array on a re-render restarts neither the measuring nor the scroll lock.
   const litRef = useRef(lit);
+  const dimsRef = useRef(dims);
   useLayoutEffect(() => {
     litRef.current = lit;
+    dimsRef.current = dims;
   });
 
   useLayoutEffect(() => {
@@ -33,6 +41,7 @@ export default function Scrim({ lit, onDismiss }: ScrimProps): ReactNode {
     // above it grows; state is set only on a frame where a box has moved, appeared or gone, so
     // still elements cost no render.
     let last: (DOMRect | null)[] = [];
+    let lastDimmed: DOMRect | null = null;
     let frame = 0;
     const measure = () => {
       const elements = litRef.current.map((ref) => ref.current);
@@ -44,6 +53,16 @@ export default function Scrim({ lit, onDismiss }: ScrimProps): ReactNode {
             const box = boxes[i];
             return element && box ? [{ box, radii: cornerRadii(element, box) }] : [];
           }),
+        );
+      }
+      const dimsElement = dimsRef.current?.current ?? null;
+      const dimsBox = dimsElement?.getBoundingClientRect() ?? null;
+      if (!sameBox(dimsBox, lastDimmed)) {
+        lastDimmed = dimsBox;
+        setDimmed(
+          dimsElement && dimsBox
+            ? { box: dimsBox, radii: cornerRadii(dimsElement, dimsBox) }
+            : null,
         );
       }
       frame = requestAnimationFrame(measure);
@@ -58,11 +77,12 @@ export default function Scrim({ lit, onDismiss }: ScrimProps): ReactNode {
   return (
     <div
       data-testid="scrim"
-      className="fixed inset-0 z-50 dimming"
+      className={dims ? 'fixed inset-0 z-50' : 'fixed inset-0 z-50 dimming'}
       style={{
         // An open modal dialog takes presses away from everything outside it, and this scrim can
         // lie over one.
         pointerEvents: 'auto',
+        // Cuts the holes out of the element dimmed as well, since it is drawn inside this one.
         clipPath: holes.length > 0 ? holeClipPath(holes) : undefined,
       }}
       onPointerDown={(event) => {
@@ -72,7 +92,20 @@ export default function Scrim({ lit, onDismiss }: ScrimProps): ReactNode {
         if (event.pointerType === 'touch' || event.pointerType === 'pen') swallowNextClick();
         onDismiss?.();
       }}
-    />
+    >
+      {dims && dimmed && (
+        <div
+          className="absolute dimming"
+          style={{
+            left: dimmed.box.left,
+            top: dimmed.box.top,
+            width: dimmed.box.width,
+            height: dimmed.box.height,
+            borderRadius: dimmed.radii.map((radius) => `${radius}px`).join(' '),
+          }}
+        />
+      )}
+    </div>
   );
 }
 
@@ -99,7 +132,7 @@ function sameBox(a: DOMRect | null, b: DOMRect | null): boolean {
   return a.left === b.left && a.top === b.top && a.right === b.right && a.bottom === b.bottom;
 }
 
-/** A lit element's box, and its corners' radii in px: top left, top right, bottom right, bottom
+/** An element's box, and its corners' radii in px: top left, top right, bottom right, bottom
  * left. */
 type Hole = { box: DOMRect; radii: [number, number, number, number] };
 
