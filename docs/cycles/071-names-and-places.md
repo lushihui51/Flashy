@@ -24,7 +24,7 @@ Judgement: The engineer makes a deck whose name is one word of 40 letters, with 
 
 **Status**
 
-- [ ]
+- [x]
 
 **Goal**
 
@@ -94,7 +94,30 @@ None.
 
 **Debrief**
 
-None.
+- `npx vitest run src/test/wordBreak.test.ts src/test/nameWrap.test.ts` in `frontend/`: `Test Files 2 passed (2)`, `Tests 5 passed (5)`, among them `breaks inside itself by the rule on body in index.css`, which finds `overflow-wrap: break-word` in the `body` rule of `index.css`. With the declaration replaced by `margin: 0`, that case failed.
+- `grep -rnE 'break-words|wrap-break-word' frontend/src/components frontend/src/pages` printed nothing, with exit status 1.
+- In headless Chromium at 390 by 844, signed out of Clerk, as a guest and as a user, with every `name`, `deck_name`, `practice_name` and non-empty `value`, and every entry of `field_names`, rewritten to `Pseudopseudohypoparathyroidismpneumonoultramicroscopic`: the document's `scrollWidth` was 390 against a window of 390, and no text node outside `sr-only` had its right edge past the window or past its nearest bordered or clipping ancestor. This held on all 15 pages the line names, the run page counted before and after "Show answer", at default text sizes of 16px and 32px. The guest had 0 failures and the user 0 failures. The check is `/tmp/claude-1000/s/065010784403/scratchpad/071-T1/check.js`, with its output in `result-guest.txt` and `result-user.txt` and a screenshot of each page beside it. The user had no completed run among Home's recent runs, so their completed run's page and card sheet were read on run `e2ffa63d-757a-427d-8dc2-d8a5bce93ebe`.
+- In the same check, with the run page's first prompt and first answer answered as `image`: at 16px, the chips measured 35 to 355 and 35 to 280 across, 50px and 70px high. At 32px they measured 69 to 321 and 69 to 175 across. The opened picture's surface lay at 16 to 374 across and 16 to 828 down at 16px, and at 32 to 358 across and 32 to 812 down at 32px. In each case the picture lay inside the surface and the title's right edge lay inside it as well. This held for the guest and for the user.
+- In the same check, each name holding the word in a list stood on 2 lines, or on 0 where the clamp hid it entirely. As a guest, Home and All practices each held 9 such names, read `[2,2,0,2,2,2,2,2,2]`, and Your library held 2, read `[2,2]`. As a user, Home held 2, Your library 7 and All practices 3, all on 2 lines. Both text sizes gave the same counts.
+- The account sheet, opened from the top bar's account button with `@clerk_react.js` answered by a stub that gives a signed-in user named with the word, and the word before `@example.com` as the email address:
+  - At 16px, the name's right edge lay at 371 and the email's at 370, inside a sheet ending at 390. The circle and then the picture each measured 56 by 56.
+  - At 32px, the name's right edge lay at 354 and the email's at 357. The circle and the picture each measured 112 by 112.
+  - With `AccountSheet` as it stood before the task, all four failed: the name's right edge lay at 526 to 1167, and the circle at 16px shrank to 2 by 56.
+  - The check is `/tmp/claude-1000/s/065010784403/scratchpad/071-T1/account.js`, with its output in `result-account.txt`.
+- With the first deck answered as "Pseudopseudohypoparathyroidism notes", the deck's page broke the name "Pseudopseudohypop|arathyroidism notes" and Your library broke it "Pseudopseudohypopara|thyroidism notes". Drawing 22 breaks the deck's page and the library row at the same places. The same breaks held for the guest and the user. `/tmp/claude-1000/s/065010784403/scratchpad/071-T1/m22.png` shows drawing 22's two boards each beside the guest's screenshot. Drawing 22's underlined "Your library" belongs to T2.
+- Tests removed:
+  - `wraps to two lines and is shortened after that` in `DeckLine.test.tsx`, and `clamps the title and the subtitle to two lines, breaking an over-wide word, and never shortens meta` in `ListRow.test.tsx`, both whole: each asserted only classes, and no active record requires them.
+  - From `HomeRunRow.test.tsx`'s `of an active run list each deck on a line, then its four counts, each beside its bar color's square`, and from `PracticeOverviewPage.test.tsx`'s `a row is the practice mark and name over its decks, with its circle`, the assertion of `line-clamp-2` with `break-words`, for the same reason.
+- Test added but not named by the Done when: `reads each rule for body alone, in an at-rule too, and never a comment` in `wordBreak.test.ts`. It holds the reader the named case relies on, since a reader that missed the rule or found it in a comment would pass or fail that case wrongly.
+- The reader counts a `body` rule inside an at-rule too, so moving the rule into `@layer base` keeps the promise and fails no test.
+- `MediaChip` carries a comment on why its corner is 1.125rem rather than `rounded-full`, and `index.css`'s rule carries one saying a flex item that holds a name must still be able to shrink.
+- `Breadcrumb`'s label is now `<span className="min-w-0">`, the span T2 underlines.
+
+Close calls:
+
+- [x] The edge check measures a text node against the outer edge of its bordered ancestor, border included, so a word that ran onto a border 1.5px wide would still pass. Every page's screenshot beside `/tmp/claude-1000/s/065010784403/scratchpad/071-T1/check.js` shows each word clear of its border. Settled: every block pads its words well clear of its border, so a word cannot stop within those 1.5px.
+- [x] A name that `line-clamp-2` hides entirely, the third deck in a list's deck line, counted as standing on 0 lines and passed. Read `listLines` in `/tmp/claude-1000/s/065010784403/scratchpad/071-T1/check.js`. Settled: PDR 089 lets a list shorten a name once it has wrapped, and the names before it fill the two lines.
+- [ ] At 32px on a phone, an answer on the run page leaves its value about 106px beside the rating chip. A picture's chip whose field's name is one 54-letter word stands one letter to a line, 2258px high, where a text value of the same word in the same row stands about four letters to a line, 700px high. Both stay inside the window, and the narrow column predates the task. `/tmp/claude-1000/s/065010784403/scratchpad/071-T1/closecall-32.png` shows the picture's chip on the left and the text value on the right. Read the answer row in `RunCardView` in `frontend/src/pages/RunPage.tsx` and `MediaChip` in `frontend/src/components/run/FieldValue.tsx`.
 
 ### T2 — Underlined places above a heading
 

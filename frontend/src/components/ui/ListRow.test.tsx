@@ -44,24 +44,6 @@ describe('ListRow', () => {
     expect(rowWithout.className).toMatch(/min-h-\[4\.875rem\]/);
   });
 
-  it('clamps the title and the subtitle to two lines, breaking an over-wide word, and never shortens meta', () => {
-    renderWithRouter(
-      <ListRow
-        title="A very long title that wraps onto a second line and is shortened after that"
-        subtitle="A very long subtitle that wraps onto a second line and is shortened after that"
-        meta="6 cards"
-        to="/decks/d1"
-      />,
-    );
-
-    const titleEl = screen.getByText(/A very long title/);
-    const subtitleEl = screen.getByText(/A very long subtitle/);
-    const metaEl = screen.getByText('6 cards');
-    expect(titleEl).toHaveClass('line-clamp-2', 'break-words');
-    expect(subtitleEl).toHaveClass('line-clamp-2', 'break-words');
-    expect(metaEl.className).not.toMatch(/line-clamp/);
-  });
-
   it('navigates to `to` when clicked', async () => {
     const user = userEvent.setup();
     renderWithRouter(

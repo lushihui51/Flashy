@@ -189,7 +189,7 @@ function CompletedRun({ runId, day }: { runId: string; day: string }) {
   return (
     <div className="mt-3.5 flex flex-col gap-3.5">
       <div>
-        <h1 className="text-page leading-[1.05] font-bold tracking-[-0.02em] break-words text-(--color-ink)">
+        <h1 className="text-page leading-[1.05] font-bold tracking-[-0.02em] text-(--color-ink)">
           <MarkedName mark={<RunMark />} name={day} />
         </h1>
         {run && (
@@ -223,7 +223,7 @@ function CompletedRun({ runId, day }: { runId: string; day: string }) {
                     }}
                     className="flex min-h-11 items-center justify-between gap-3 py-3 pr-3 pl-4"
                   >
-                    <span className="line-clamp-2 min-w-0 text-body leading-5 font-semibold break-words text-(--color-ink)">
+                    <span className="line-clamp-2 min-w-0 text-body leading-5 font-semibold text-(--color-ink)">
                       <MarkedName mark={<DeckMark />} name={deck.deck_name} />
                     </span>
                     <ChevronRight

@@ -39,12 +39,12 @@ export default function CardList({ deckName, fieldDefs, cards, cardHref }: CardL
             {leadField && (
               <span className="flex items-center gap-2.5 py-3">
                 <span className="flex min-w-0 flex-1 flex-col gap-px">
-                  <span className="text-label break-words text-(--color-aside)">
+                  <span className="text-label text-(--color-aside)">
                     {fieldLabel(leadField.name)}
                   </span>
                   {/* The padding, taken back by the margin, is room for a descender beneath the
                       last line, which this tight line height would otherwise lose to the clamp. */}
-                  <span className="-mb-[0.075em] line-clamp-2 pb-[0.075em] text-value leading-[1.1] font-bold tracking-[-0.01em] break-words">
+                  <span className="-mb-[0.075em] line-clamp-2 pb-[0.075em] text-value leading-[1.1] font-bold tracking-[-0.01em]">
                     <FieldValueText value={card.values[leadField.id] ?? ''} />
                   </span>
                 </span>
@@ -64,10 +64,10 @@ export default function CardList({ deckName, fieldDefs, cards, cardHref }: CardL
                         value.length > HALF_WIDTH_CHARACTERS ? '@min-[16rem]:col-span-2' : ''
                       }`}
                     >
-                      <span className="text-label break-words text-(--color-aside)">
+                      <span className="text-label text-(--color-aside)">
                         {fieldLabel(fieldDef.name)}
                       </span>
-                      <span className="text-body leading-[1.35] font-medium break-words">
+                      <span className="text-body leading-[1.35] font-medium">
                         <FieldValueText value={value} />
                       </span>
                     </span>

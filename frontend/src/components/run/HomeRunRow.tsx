@@ -58,7 +58,7 @@ function ProgressCounts({ progress }: { progress: RunProgress }) {
             aria-hidden="true"
             className={`size-2.5 shrink-0 rounded-[0.1875rem] ${count.color}`}
           />
-          <span className="min-w-0 break-words">
+          <span className="min-w-0">
             <span className="font-semibold">{progress[count.key]}</span> {count.word}
           </span>
         </span>
@@ -110,7 +110,7 @@ function RunDetails({
         {run.decks.map((deck) => (
           <span
             key={deck.deck_id}
-            className="line-clamp-2 text-label leading-4.5 break-words text-(--color-aside)"
+            className="line-clamp-2 text-label leading-4.5 text-(--color-aside)"
           >
             <MarkedName mark={<DeckMark />} name={deck.deck_name} />
           </span>
@@ -164,11 +164,11 @@ export default function HomeRunRow({
           className="flex min-w-0 flex-1 flex-col gap-1.25 text-left"
         >
           <span className="flex">
-            <span className="outlined-line inline-block min-h-6 rounded-xl pr-2.25 pl-1.75 text-xs leading-5.25 font-semibold break-words text-(--color-aside)">
+            <span className="outlined-line inline-block min-h-6 rounded-xl pr-2.25 pl-1.75 text-xs leading-5.25 font-semibold text-(--color-aside)">
               <MarkedName mark={<RunMark />} name={formatRunDay(run.day, run.day_index)} />
             </span>
           </span>
-          <span className="line-clamp-2 w-full text-body leading-5 font-semibold break-words text-(--color-ink)">
+          <span className="line-clamp-2 w-full text-body leading-5 font-semibold text-(--color-ink)">
             {run.practice_name}
           </span>
           <DeckLine decks={run.decks} className="w-full" />

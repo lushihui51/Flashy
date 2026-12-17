@@ -108,7 +108,7 @@ function SheetField({
   return (
     <div className="flex flex-col gap-1 pt-2.5 pb-3">
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-        <span className="min-w-0 flex-1 text-label break-words text-(--color-aside)">
+        <span className="min-w-0 flex-1 text-label text-(--color-aside)">
           {fieldLabel(field.name)}
         </span>
         <span
@@ -201,10 +201,7 @@ function CardSheetContent({
       {/* The title is never narrower than its longest word, so the circle wraps beneath it
           once that word no longer fits beside it. */}
       <div className="flex flex-wrap items-center gap-3">
-        <h2
-          id={titleId}
-          className="max-w-full flex-1 text-2xl font-bold break-words text-(--color-ink)"
-        >
+        <h2 id={titleId} className="max-w-full flex-1 text-2xl font-bold text-(--color-ink)">
           {cardTitle(card)}
         </h2>
         <MasteryCircle readiness={card.readiness} size="sheet" change={card.change} />
@@ -452,7 +449,7 @@ export default function RunBreakdown({
               onClick={(event) => open(card.card_id, event.currentTarget)}
               className="flex w-full items-center gap-3 py-2.75 pr-3 pl-4 text-left text-(--color-ink)"
             >
-              <span className="line-clamp-2 min-w-0 flex-1 text-base font-semibold break-words">
+              <span className="line-clamp-2 min-w-0 flex-1 text-base font-semibold">
                 {cardTitle(card)}
               </span>
               <MasteryCircle readiness={card.readiness} size="summary" change={card.change} />

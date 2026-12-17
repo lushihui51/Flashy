@@ -39,7 +39,7 @@ export default function Breadcrumb({ places }: BreadcrumbProps): ReactNode {
                     spaces them. */}{' '}
               </>
             )}
-            <span className="min-w-0 break-words">{place.label}</span>
+            <span className="min-w-0">{place.label}</span>
           </Link>
         </Fragment>
       ))}

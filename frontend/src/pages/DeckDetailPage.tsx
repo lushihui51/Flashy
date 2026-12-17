@@ -57,7 +57,7 @@ export default function DeckDetailPage() {
       {/* The heading is never narrower than its mark and longest word, so the circle and the
           button wrap beneath it once that word no longer fits beside them. */}
       <div className="mt-3.5 flex flex-wrap items-center gap-3">
-        <h1 className="max-w-full flex-1 break-words text-page leading-[1.05] font-bold tracking-[-0.02em] text-(--color-ink)">
+        <h1 className="max-w-full flex-1 text-page leading-[1.05] font-bold tracking-[-0.02em] text-(--color-ink)">
           <MarkedName mark={<DeckMark />} name={deck.name} />
         </h1>
         {deck.readiness !== null && <MasteryCircle readiness={deck.readiness} size="heading" />}

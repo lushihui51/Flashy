@@ -41,13 +41,11 @@ export default function ListRow({
     <>
       {leading && <span className="shrink-0">{leading}</span>}
       <span className="flex min-w-0 flex-1 flex-col gap-0.75">
-        <span className="line-clamp-2 text-title leading-6 font-semibold break-words text-(--color-ink)">
+        <span className="line-clamp-2 text-title leading-6 font-semibold text-(--color-ink)">
           {title}
         </span>
         {subtitle && (
-          <span className="line-clamp-2 text-label leading-4 break-words text-(--color-aside)">
-            {subtitle}
-          </span>
+          <span className="line-clamp-2 text-label leading-4 text-(--color-aside)">{subtitle}</span>
         )}
         {meta && <span className="block text-label leading-4 text-(--color-aside)">{meta}</span>}
       </span>

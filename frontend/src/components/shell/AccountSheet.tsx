@@ -45,14 +45,18 @@ export default function AccountSheet({ open, onClose, triggerRef }: AccountSheet
     <BottomSheet open={open} onClose={onClose} triggerRef={triggerRef} ariaLabelledBy={nameId}>
       <div className="flex items-center gap-3">
         {user?.imageUrl ? (
-          <img src={user.imageUrl} alt={name} className="h-14 w-14 rounded-full object-cover" />
+          <img
+            src={user.imageUrl}
+            alt={name}
+            className="h-14 w-14 shrink-0 rounded-full object-cover"
+          />
         ) : (
           <div
             aria-hidden="true"
-            className="h-14 w-14 rounded-full outlined-ink bg-(--color-ground)"
+            className="h-14 w-14 shrink-0 rounded-full outlined-ink bg-(--color-ground)"
           />
         )}
-        <div>
+        <div className="min-w-0">
           <p id={nameId} className="font-semibold text-(--color-ink)">
             {name}
           </p>

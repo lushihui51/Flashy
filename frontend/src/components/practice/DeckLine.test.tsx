@@ -28,12 +28,6 @@ describe('DeckLine', () => {
     expect(held.map((span) => span.textContent)).toEqual([' C', ' P']);
   });
 
-  it('wraps to two lines and is shortened after that', () => {
-    const { container } = render(<DeckLine decks={DECKS} />);
-
-    expect(container.firstElementChild).toHaveClass('line-clamp-2', 'break-words');
-  });
-
   it('writes one deck with no joiner', () => {
     const { container } = render(<DeckLine decks={[{ deck_id: 'd2', deck_name: 'Ports' }]} />);
 

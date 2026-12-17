@@ -71,15 +71,17 @@ function MediaChip({ field, block }: { field: ResolvedFieldValue; block: boolean
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
+      {/* The chip grows with a name that wraps. Its corner is half a one-line chip's height, so it
+          draws one line as a pill and leaves a longer name clear of its corners. */}
       <Dialog.Trigger asChild>
         <button
           type="button"
-          className={`mt-1 inline-flex h-9 w-fit items-center gap-1.5 rounded-full px-3 text-sm text-(--color-ink) ${
+          className={`mt-1 inline-flex min-h-9 w-fit max-w-full items-center gap-1.5 rounded-[1.125rem] px-3 py-1 text-left text-sm text-(--color-ink) ${
             block ? 'tappable-sm bg-(--color-surface) font-semibold' : 'bg-(--color-ground)'
           }`}
         >
-          <Icon aria-hidden="true" className="h-4 w-4" />
-          {fieldLabel(field.name)}
+          <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+          <span className="min-w-0">{fieldLabel(field.name)}</span>
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
@@ -97,7 +99,7 @@ function MediaChip({ field, block }: { field: ResolvedFieldValue; block: boolean
           >
             <div
               data-testid="picture-surface"
-              className="flex min-h-0 flex-1 flex-col gap-3 rounded-2xl bg-(--color-surface) p-4"
+              className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 rounded-2xl bg-(--color-surface) p-4"
             >
               <Dialog.Title className="text-sm font-semibold text-(--color-ink)">
                 {fieldLabel(field.name)}
