@@ -52,7 +52,7 @@ export default function SideDrawer({ open, onClose, triggerRef }: SideDrawerProp
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay data-testid="scrim" className="fixed inset-0 z-20 bg-(--color-ink)/50" />
+        <Dialog.Overlay data-testid="scrim" className="fixed inset-0 z-20 dimming" />
         <Dialog.Content
           id="side-drawer"
           aria-label="Main menu"

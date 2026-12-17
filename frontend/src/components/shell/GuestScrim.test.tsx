@@ -40,7 +40,7 @@ afterEach(() => {
 });
 
 describe('GuestScrim', () => {
-  it('renders nothing while closed, and the scrim alone at half of ink while open, with no sentence and no move of focus', () => {
+  it('renders nothing while closed, and the scrim alone while open, with no sentence and no move of focus', () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: HTMLElement,
     ) {
@@ -60,7 +60,6 @@ describe('GuestScrim', () => {
     const scrim = screen.getByTestId('scrim');
     expect([...slot.children]).toEqual([scrim]);
     expect(scrim).toBeEmptyDOMElement();
-    expect(scrim).toHaveClass('bg-(--color-ink)/50');
     // Nothing is drawn in a portal, and the banner's own sentence is the only one.
     expect(document.body.childElementCount).toBe(outsideTheSlot);
     expect(screen.getAllByRole('status')).toHaveLength(1);

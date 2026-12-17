@@ -8,19 +8,12 @@ type ScrimProps = {
   /** Called on a pointerdown on the scrim, which reaches nothing beneath; a caller with a panel
    * closes it. */
   onDismiss?: () => void;
-  /** How dark the dimming is: `fifth` of ink beneath a list of choices, `half` beneath the screen dimmed for a guest. */
-  strength: 'fifth' | 'half';
-};
-
-const DIMMING: Record<ScrimProps['strength'], string> = {
-  fifth: 'bg-(--color-ink)/20',
-  half: 'bg-(--color-ink)/50',
 };
 
 /** Dims the whole screen, above the app's header, but for the elements its caller names. Mount
  * it only while the screen is to be dimmed: the page cannot scroll while it is mounted. A panel
  * drawn with it stacks above `z-50`. */
-export default function Scrim({ lit, onDismiss, strength }: ScrimProps): ReactNode {
+export default function Scrim({ lit, onDismiss }: ScrimProps): ReactNode {
   const [holes, setHoles] = useState<Hole[]>([]);
 
   // The measuring below reads the latest `lit` through this, so a caller that hands a new array
@@ -65,7 +58,7 @@ export default function Scrim({ lit, onDismiss, strength }: ScrimProps): ReactNo
   return (
     <div
       data-testid="scrim"
-      className={`fixed inset-0 z-50 ${DIMMING[strength]}`}
+      className="fixed inset-0 z-50 dimming"
       style={{
         // An open modal dialog takes presses away from everything outside it, and this scrim can
         // lie over one.

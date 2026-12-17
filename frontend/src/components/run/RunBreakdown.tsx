@@ -203,7 +203,7 @@ function CardSheetContent({
           aria-hidden="true"
           data-testid="key-layer"
           onClick={() => setKeyOpen(false)}
-          className="absolute inset-0 z-1 rounded-t-block bg-(--color-ink)/35"
+          className="absolute inset-0 z-1 rounded-t-block dimming"
         />
       )}
       {/* The title is never narrower than its longest word, so the circle wraps beneath it

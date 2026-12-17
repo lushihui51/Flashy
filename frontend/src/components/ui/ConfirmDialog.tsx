@@ -44,7 +44,7 @@ export default function ConfirmDialog({
       <Dialog.Portal>
         <Dialog.Overlay
           data-testid="confirm-scrim"
-          className="fixed inset-0 z-70 bg-(--color-ink)/50"
+          className="fixed inset-0 z-70 dimming"
         />
         <Dialog.Content
           aria-describedby={undefined}

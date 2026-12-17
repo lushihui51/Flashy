@@ -50,11 +50,9 @@ function runFrame() {
 function Harness({
   onDismiss,
   onBeneathClick = () => {},
-  strength = 'fifth',
 }: {
   onDismiss?: () => void;
   onBeneathClick?: () => void;
-  strength?: 'fifth' | 'half';
 }) {
   const control = useRef<HTMLInputElement>(null);
   return (
@@ -63,7 +61,7 @@ function Harness({
       <button type="button" onClick={onBeneathClick}>
         Beneath
       </button>
-      <Scrim lit={[control]} onDismiss={onDismiss} strength={strength} />
+      <Scrim lit={[control]} onDismiss={onDismiss} />
     </>
   );
 }
@@ -89,7 +87,7 @@ function TwoLit({ logInMounted = true }: { logInMounted?: boolean }) {
           }}
         />
       )}
-      <Scrim lit={[banner, logIn]} strength="half" />
+      <Scrim lit={[banner, logIn]} />
     </>
   );
 }
@@ -103,7 +101,7 @@ function RemovedOnDismiss({ onBeneathClick }: { onBeneathClick: () => void }) {
       <button type="button" onClick={onBeneathClick}>
         Beneath
       </button>
-      {open && <Scrim lit={[control]} onDismiss={() => setOpen(false)} strength="fifth" />}
+      {open && <Scrim lit={[control]} onDismiss={() => setOpen(false)} />}
     </>
   );
 }
@@ -154,7 +152,7 @@ describe('Scrim', () => {
               borderBottomLeftRadius: '0px',
             }}
           />
-          <Scrim lit={[control]} onDismiss={() => {}} strength="half" />
+          <Scrim lit={[control]} onDismiss={() => {}} />
         </>
       );
     }
@@ -166,13 +164,9 @@ describe('Scrim', () => {
     );
   });
 
-  it('dims at a fifth of ink for fifth and at a half for half', () => {
-    const { unmount } = render(<Harness strength="fifth" />);
-    expect(screen.getByTestId('scrim')).toHaveClass('bg-(--color-ink)/20');
-    unmount();
-
-    render(<Harness strength="half" />);
-    expect(screen.getByTestId('scrim')).toHaveClass('bg-(--color-ink)/50');
+  it("dims at the app's one strength", () => {
+    render(<Harness />);
+    expect(screen.getByTestId('scrim')).toHaveClass('dimming');
   });
 
   it('cuts one hole over each named element, each in its own corners', () => {
@@ -244,7 +238,7 @@ describe('Scrim', () => {
     const { rerender } = render(<Harness />);
     const pending = [...frames.keys()];
 
-    rerender(<Harness strength="half" />);
+    rerender(<Harness />);
     expect([...frames.keys()]).toEqual(pending);
     expect(document.documentElement.style.overflow).toBe('hidden');
   });

@@ -83,7 +83,7 @@ function MediaChip({ field, block }: { field: ResolvedFieldValue; block: boolean
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-(--color-ink)/50" />
+        <Dialog.Overlay className="fixed inset-0 z-50 dimming" />
         {field.type === 'image' ? (
           // A picture is shown as large as the window allows, so its dialog covers the window and
           // the dimming shows only in the margin around the surface; a press there closes it, as a

@@ -362,7 +362,7 @@ describe("AppShell guest's dimmed screen", () => {
     expect(screen.getByText('told not dimmed')).toBeInTheDocument();
 
     await user.click(startRun());
-    expect(scrim()).toHaveClass('bg-(--color-ink)/50');
+    expect(scrim()).toBeInTheDocument();
     expect(screen.getByText('told dimmed')).toBeInTheDocument();
     expect(startRun()).toHaveFocus();
     // No sentence comes with the press: the guest's banner is the shell's one status.

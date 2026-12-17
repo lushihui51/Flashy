@@ -21,7 +21,7 @@ Judgement: The engineer opens the menu, the sheet behind "+", a picker's list on
 
 **Status**
 
-- [ ]
+- [x]
 
 **Goal**
 
@@ -84,7 +84,19 @@ type ScrimProps = {
 
 **Debrief**
 
-None.
+- `npx vitest run src/test/dimming.test.ts` in `frontend/`: `Test Files 1 passed (1)`, `Tests 5 passed (5)`. The cases are `reports each spelling of ink at an opacity, variants and any value after the slash included`; `passes ink with no opacity, another colour, a comment and code`, whose first line holds `bg-(--color-ink)`; `finds none in any source file`; `reads the dimming utility, and nothing else, from a stylesheet`; and `reads ink at 35% from dimming in index.css, as its one declaration`. With `bg-(--color-ink)/50` put back on `BottomSheet`'s overlay and the utility at 50%, the third case reported `components/ui/BottomSheet.tsx: bg-(--color-ink)/50` and the last reported the 50%; both files were then restored.
+- `grep -rnE 'strength=|DIMMING' frontend/src` printed nothing, with exit status 1.
+- In headless Chromium, signed out of Clerk, at 390 by 844 and at 1440 by 900, every element with the class `dimming` computed `oklab(0.242969 -0.00863966 -0.0223459 / 0.35)`, ink at an alpha of 0.35. As a user: the menu's overlay, the sheet "+" opens, "Discard this deck?" (`confirm-scrim`) after "Cancel" on New deck with "Dimming check" typed, the picker's list on New practice, the list to rate an answer on Commands: Basic's active run, a picture opened from the "Command" field with the run's `/state` answered through `page.route` with that field's `type` set to `image`, and the card sheet on its completed run, then the sheet and `key-layer` with the key open. As a guest: each of those that a guest reaches, which is all but "Discard this deck?" and the picker's list, whose fields a guest has read-only; and the screen after a press on "Start run" on French from English. The check is `/tmp/claude-1000/s/065010784403/scratchpad/069-T1/check.js`.
+- At 390 by 844, beside drawing 57 rendered at the same size, the run page with the list to rate an answer open and Your library with the menu open each dim the ground to `rgb(166, 171, 176)` at (370, 800), as both boards of drawing 57 do. Shots: `/tmp/claude-1000/s/065010784403/scratchpad/069-T1/cmp-rate-user.png`, `/tmp/claude-1000/s/065010784403/scratchpad/069-T1/library-menu-user-loaded.png`, `/tmp/claude-1000/s/065010784403/scratchpad/069-T1/cmp-menu-user.png`.
+- Tests. Removed from `Scrim.test.tsx`: `dims at a fifth of ink for fifth and at a half for half`, since `Scrim` no longer takes a strength. Added there: `dims at the app's one strength`, which asserts the class `dimming`, since ADR 152 requires `Scrim` to dim at the one strength everything dims at, the class is the only sight of it jsdom gives, and nothing else fails if `Scrim` loses it. Now asserting something else: in `GuestScrim.test.tsx`, `renders nothing while closed, and the scrim alone while open, with no sentence and no move of focus`, named before with "at half of ink", no longer asserts a class, since `GuestScrim` passes no strength and its strength is `Scrim`'s alone; in `AppShell.test.tsx`, `dims the screen from the context and brings it back on a press on Log in, on a press on the guest's banner and on a change of address` asserts that the scrim is shown rather than its class, since the screen dimmed is the promise and its class is not. Added in `dimming.test.ts` but not named by the Done when: `reads the dimming utility, and nothing else, from a stylesheet`, the exported function's case of its own the Details ask for, which holds that the scan fails when `dimming` is missing.
+- The doc comment on `GuestScrim` named the dimming "half of ink", which this change made false; it now says "the whole screen dimmed". The comment that cites ADR 151 and the one on `onClose` are left to T3.
+- The scan leaves out `src/test/` as well as every `.test.` file, as `pxLiterals.test.ts` and `theme.test.ts` do, since the helpers there are the tests' own.
+
+Close calls:
+
+- [x] The scan reads a class whole in one string or template piece, so ink at an opacity assembled from two pieces, as `'bg-ink/' + n`, or drawn by an inline style, passes it; `theme.test.ts` still refuses `rgba(` and a hex. Read `inkBackgrounds` in `frontend/src/test/dimming.test.ts`. Settled: the task asks for the three spellings Tailwind accepts; Tailwind builds no class from a name assembled in two pieces, so such a layer would draw nothing.
+- [x] Chromium reports the utility's colour in oklab, not in rgb, so the evidence reads the alpha after the slash; a browser with no `color-mix` gets Tailwind's built fallback `#17212b59`, an alpha of 89/255, about 0.349. Read `.dimming` in the built stylesheet. Settled: the alpha after the slash is the one drawn, and 0.349 cannot be told from 0.35.
+- [ ] A person sees the menu, a sheet, a question the app asks, a picture and a guest's dimmed screen lighter than before (a half of ink to 35%), and a picker's list and the list to rate an answer darker (a fifth to 35%); only a person on a device judges how each reads.
 
 ### T2 — The card sheet's key
 

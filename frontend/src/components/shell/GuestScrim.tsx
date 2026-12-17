@@ -17,7 +17,7 @@ type GuestScrimProps = {
   logIn: RefObject<HTMLElement | null>;
 };
 
-/** The screen dimmed for a guest: while open, the whole screen at half of ink but for the guest's
+/** The screen dimmed for a guest: while open, the whole screen dimmed but for the guest's
  * banner and "Log in", with nothing else drawn and no focus moved. A press on the dimming reaches
  * nothing beneath it, and a press on a lit element reaches that element, over an open sheet too. */
 export default function GuestScrim({ open, onClose, banner, logIn }: GuestScrimProps): ReactNode {
@@ -51,5 +51,5 @@ export default function GuestScrim({ open, onClose, banner, logIn }: GuestScrimP
   }, [open, banner, logIn]);
 
   if (!open) return null;
-  return <Scrim lit={[banner, logIn]} strength="half" />;
+  return <Scrim lit={[banner, logIn]} />;
 }

@@ -64,7 +64,7 @@ export default function BottomSheet({
       <Dialog.Portal>
         <Dialog.Overlay
           data-testid="scrim"
-          className="fixed inset-0 z-20 bg-(--color-ink)/50"
+          className="fixed inset-0 z-20 dimming"
         />
         <Dialog.Content
           id={id}
