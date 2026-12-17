@@ -96,7 +96,7 @@ Close calls:
 
 - [x] The scan reads a class whole in one string or template piece, so ink at an opacity assembled from two pieces, as `'bg-ink/' + n`, or drawn by an inline style, passes it; `theme.test.ts` still refuses `rgba(` and a hex. Read `inkBackgrounds` in `frontend/src/test/dimming.test.ts`. Settled: the task asks for the three spellings Tailwind accepts; Tailwind builds no class from a name assembled in two pieces, so such a layer would draw nothing.
 - [x] Chromium reports the utility's colour in oklab, not in rgb, so the evidence reads the alpha after the slash; a browser with no `color-mix` gets Tailwind's built fallback `#17212b59`, an alpha of 89/255, about 0.349. Read `.dimming` in the built stylesheet. Settled: the alpha after the slash is the one drawn, and 0.349 cannot be told from 0.35.
-- [ ] A person sees the menu, a sheet, a question the app asks, a picture and a guest's dimmed screen lighter than before (a half of ink to 35%), and a picker's list and the list to rate an answer darker (a fifth to 35%); only a person on a device judges how each reads.
+- [x] A person sees the menu, a sheet, a question the app asks, a picture and a guest's dimmed screen lighter than before (a half of ink to 35%), and a picker's list and the list to rate an answer darker (a fifth to 35%); only a person on a device judges how each reads. Settled: the engineer looked and the dimming looks right.
 
 ### T2 — The card sheet's key
 
