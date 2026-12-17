@@ -1,0 +1,203 @@
+# 069 — The app's dimming
+
+Canvas: https://claude.ai/artifact/WCreDQsFk35UGy6JtFLvwR
+
+## Goal
+
+Outcome: Whatever dims the screen dims it at one strength, and the card's key and a guest's dimmed screen close from the keyboard as they do by a tap.
+
+Scope: The cycle covers every layer that dims: the page beneath the menu, a sheet, a question the app asks, a picture or a recording opened from a card, a picker's list and the list to rate an answer; the card sheet beneath its open key; and the screen dimmed for a guest. It rebuilds the card sheet's key as an anchored panel, and has the screen dimmed for a guest answer Enter and Space. It leaves out the underlined places and the menu's "About & Privacy", which its drawings also show and later cycles build. The engineer does nothing before it is built.
+
+Judgement: The engineer opens the menu, the sheet behind "+", a picker's list on New practice, the list to rate an answer, and "Cancel" on a New deck with a name typed, and sees one darkness behind each. On a completed run's page they open a card, open its key from the "i", and close it with Escape, with a press on the "i", with a press elsewhere in the sheet and with a press above the sheet; each closes the key alone. Logged out, they press "Start run" with Enter and bring the screen back with Enter, then with Space, then move to "Log in" and press Enter, which opens the log-in dialog. On a Mac or an iPhone they try Space in Safari, which no check here reaches.
+
+## Records
+
+- ADR 152: Radix Popover and one-strength scrim for anchored overlays
+- ADR 153: One user guard for what guests cannot do
+
+## Tasks
+
+### T1 — The one dimming utility
+
+**Status**
+
+- [ ]
+
+**Goal**
+
+Every layer that dims draws ink at 35% from one line of the stylesheet, and no component can write a strength of its own without a test failing.
+
+**Dependencies**
+
+None.
+
+**Files**
+
+- `frontend/src/index.css`
+- `frontend/src/components/ui/Scrim.tsx`
+- `frontend/src/components/ui/Scrim.test.tsx`
+- `frontend/src/components/ui/PickerCombobox.tsx`
+- `frontend/src/components/ui/BottomSheet.tsx`
+- `frontend/src/components/ui/ConfirmDialog.tsx`
+- `frontend/src/components/run/RatingChip.tsx`
+- `frontend/src/components/run/FieldValue.tsx`
+- `frontend/src/components/run/RunBreakdown.tsx`
+- `frontend/src/components/shell/SideDrawer.tsx`
+- `frontend/src/components/shell/GuestScrim.tsx`
+- `frontend/src/components/shell/GuestScrim.test.tsx`
+- `frontend/src/components/shell/AppShell.test.tsx`
+- `frontend/src/test/dimming.test.ts` (new)
+
+**Details**
+
+- Everything that dims must do so at one strength, 35% of ink: the page beneath the menu, a sheet, a question the app asks, a picture opened from a card and an open list, a card beneath its open key, and the screen dimmed for a guest. (decided)
+- The dimming must be written once, as one utility in `frontend/src/index.css`, and every layer that dims must write that utility, `Scrim` included. (decided)
+- The utility is `@utility dimming`. Its one declaration is the background, ink at 35%: `background-color: color-mix(in oklab, var(--color-ink) 35%, transparent);`.
+- The layers are the `Dialog.Overlay` of `SideDrawer`, `BottomSheet`, `ConfirmDialog` and `MediaChip` in `FieldValue.tsx`, the element `Scrim` renders, and the `key-layer` element in `CardSheetContent` in `RunBreakdown.tsx`. Each Radix overlay must stay Radix's own element.
+- `Scrim` must take no strength from its caller (ADR 152). Its props become:
+
+```ts
+type ScrimProps = {
+  lit: readonly RefObject<HTMLElement | null>[];
+  onDismiss?: () => void;
+};
+```
+
+- A source scan must fail on a component that writes ink at an opacity as a background. (decided)
+- The scan is `frontend/src/test/dimming.test.ts`. It must catch each spelling Tailwind accepts for ink, `bg-(--color-ink)/50`, `bg-ink/50` and `bg-[var(--color-ink)]/50`, with any number or bracketed value after the slash and any variant before it, in every `.ts` and `.tsx` file under `frontend/src` but the tests. It must also fail when `dimming` in `index.css` is missing or draws anything but ink at 35%. Build it as `frontend/src/test/nameWrap.test.ts` is built: an exported function over the source's string and template literals, with cases of its own, then one case over the files.
+- Drawing 57 shows the strength beneath the list to rate an answer and beside the menu.
+
+**Out of scope**
+
+- The card sheet's key as an anchored panel: T2. Here `key-layer` changes its class alone.
+- Enter and Space on the screen dimmed for a guest, and the comment in `GuestScrim.tsx` that cites ADR 151: T3.
+- The underlined places in the row above the progress bar in drawing 57: a later cycle.
+- The menu's block "About & Privacy" in drawing 57, in place of "About" and "Privacy": a later cycle.
+- The dimming behind Clerk's own dialogs, which Clerk draws: an unsettled decision.
+
+**Done when**
+
+- `npx vitest run src/test/dimming.test.ts` in `frontend/` passes, with a case that reports each of the three spellings, a case that passes `bg-(--color-ink)` with no opacity, a case that finds none in any source file, and a case that reads ink at 35% from `dimming` in `index.css`.
+- `grep -rnE 'strength=|DIMMING' frontend/src` prints nothing.
+- In headless Chromium, the computed background of the dimming layer is ink at an alpha of 0.35 for each of these: the open menu; the sheet "+" opens; "Discard this deck?", after "Cancel" on New deck with a name typed; the picker's list on New practice; the list to rate an answer on an active run's page; a picture opened from a card; the card sheet, and its `key-layer`, on a completed run's page; and, as a guest, the screen after a press on "Start run". The example holds no picture, so the check answers the run's read through Playwright's `page.route` with one field's `type` set to `image`.
+- Screenshots of the run page with the list to rate an answer open, and of Your library with the menu open, at 390 by 844, show the darkness drawing 57 shows.
+
+**Debrief**
+
+None.
+
+### T2 — The card sheet's key
+
+**Status**
+
+- [ ]
+
+**Goal**
+
+The key of a card opened from a completed run closes alone, by Escape, by the "i" and by a press anywhere outside it, and leaves the sheet open with focus on the "i".
+
+**Dependencies**
+
+- T1: the `dimming` utility; `Scrim` with no strength.
+
+**Files**
+
+- `frontend/src/components/ui/Scrim.tsx`
+- `frontend/src/components/ui/Scrim.test.tsx`
+- `frontend/src/components/ui/BottomSheet.tsx`
+- `frontend/src/components/ui/KeyButton.tsx`
+- `frontend/src/components/ui/KeyButton.test.tsx`
+- `frontend/src/components/run/RunBreakdown.tsx`
+- `frontend/src/components/run/RunBreakdown.test.tsx`
+
+**Details**
+
+- The card sheet's key must open from the "i" as a Radix Popover, non-modal, with `Scrim` as a React child of its content (ADR 152). (decided)
+- `Scrim` must take the name of one element to dim in place of the whole window, here the sheet's panel, and must still cover the window and catch every press outside the key. (decided)
+- `Scrim`'s props become the following. With `dims` given, it dims that element's box alone, in that element's own corners and less the holes, and follows the box on every animation frame as it follows each hole. With `dims` left out, it dims the whole window. With `dims` naming an element that is not mounted, it dims nothing and still catches every press.
+
+```ts
+type ScrimProps = {
+  lit: readonly RefObject<HTMLElement | null>[];
+  /** The one element to dim in place of the whole window. */
+  dims?: RefObject<HTMLElement | null>;
+  onDismiss?: () => void;
+};
+```
+
+- `BottomSheet` gains `panelRef?: RefObject<HTMLDivElement | null>`, set on its `Dialog.Content`, through which `RunBreakdown` names the panel.
+- `KeyButton` must be the Popover's trigger, since Radix returns focus to the trigger and closes on a press on it without opening again. Its props become `{ open: boolean } & ComponentPropsWithRef<'button'>`, passed on to its `<button>`, and it keeps its type, its spoken "Key" and its `aria-expanded`.
+- The element left lit is the `<span>` around `KeyButton`, whose white ring drawing 56 shows lit with the "i".
+- The key keeps its role `dialog` and its spoken name "Key", and `CardSheetContent` keeps the state `keyOpen`, which `docs/vocabulary.md` names.
+- `Popover.Content` must go into a `Popover.Portal`, as in `RatingChip`: the sheet's panel starts a stacking context at `z-30`, and a key drawn inside it would lie beneath `Scrim`.
+- `Popover.Content` sits in a wrapper Radix positions with a transform, and a fixed element inside a transformed one is placed by that element and not by the window. So `Scrim` goes into a portal of its own inside `Popover.Content`: React's tree, which Radix judges by, still holds it there.
+- Drawing 56 places the key with its left edge 23px right of the "i" button's left edge and its top 3px above that button's bottom. `side="bottom"`, `align="start"`, `sideOffset={-3}`, `alignOffset={23}` and `collisionPadding={16}` give that at the default text size. The key stacks at `z-60`, above `Scrim`.
+- At a large text size the key must stay inside the window: cap its width and its height at what Radix measures as available, as `PickerCombobox` does for its panel, and let it scroll past that.
+- The key holds nothing to focus, so opening it moves focus to the key itself, which takes `focus:outline-none` as the app's other panels do.
+- The hand-drawn `key-layer`, and the comment on stacking above it, go.
+
+**Out of scope**
+
+- The underlined places in the row at the top of drawing 56: a later cycle.
+- The marks, the words and the layout inside the key: never; they stay as `MarksKey` draws them.
+- Any other sheet's panel named to `Scrim`: never in this cycle.
+
+**Done when**
+
+- `npx vitest run src/components/run/RunBreakdown.test.tsx src/components/ui/Scrim.test.tsx src/components/ui/KeyButton.test.tsx` in `frontend/` passes, with these cases among them: `the "i" opens the key, which names the seven marks, and a press on the dimming closes it`; `Escape closes the key alone and returns focus to the "i"`; `a second tap on the "i" closes the key`; and, in `Scrim.test.tsx`, `dims the one element it is given, in its corners, and still catches a press beside it`.
+- `grep -rn 'key-layer' frontend/src` prints nothing.
+- In headless Chromium, on a completed run's page at 390 by 844 and at 1440 by 900, with a card's sheet and its key open, each of these closes the key, leaves the sheet open and leaves focus on the "i": Escape; a press on the "i"; a press inside the sheet; a press on the page above the sheet; a press on the app's header.
+- In the same check, the dimming has two layers, one over the window and one whose box equals the sheet's panel, each at an alpha of 0.35, and a screenshot at 390 by 844 shows the key, the lit "i" and the dimmed sheet as drawing 56 does.
+- In the same check with Chromium's default text size at 32px, the key's box lies inside the window.
+
+**Debrief**
+
+None.
+
+### T3 — A guest's dimmed screen by keyboard
+
+**Status**
+
+- [ ]
+
+**Goal**
+
+A guest at a keyboard brings the dimmed screen back with Enter or Space, which do nothing more unless pressed on "Log in".
+
+**Dependencies**
+
+- T1: `GuestScrim` with no strength to pass.
+- T2: no interface; this task's last criterion checks the key T2 builds.
+
+**Files**
+
+- `frontend/src/components/shell/GuestScrim.tsx`
+- `frontend/src/components/shell/GuestScrim.test.tsx`
+- `frontend/src/components/shell/AppShell.test.tsx`
+
+**Details**
+
+- While the screen is dimmed for a guest, Enter or Space must do what a tap does: on "Log in" it opens the log-in dialog, and on anything else it brings the screen back and does nothing more. (decided)
+- The existing key listener of `GuestScrim` must answer Enter and Space as well as Escape, when the key goes down. Unless focus is inside "Log in", it must first prevent the key's own action. The screen must keep its two listeners. (decided)
+- The key listener must follow ADR 153, and the comment above the line that adds it must no longer cite ADR 151. Whether the changed code carries a comment, and whether that comment cites a record, is the builder's verdict by the comment rules.
+- Escape keeps its own action, since an open sheet hears Escape first and leaves it to this screen.
+- A key held down sends `keydown` again with `repeat` true. Prevent such a repeat of Enter or Space and leave the screen dimmed, so that a guest who holds Enter on the control that dimmed the screen does not see it come back and dim by turns.
+- The doc comment on `onClose` in `GuestScrimProps` names Escape alone, and follows.
+
+**Out of scope**
+
+- A third listener, for the key coming up: never, unless Safari is seen to press a control on Space although the key was prevented.
+- Focus moved to "Log in", or the page beneath made unreachable by keys: never (ADR 153).
+- Enter or Space closing a picker's list, the list to rate an answer or the card sheet's key by a rule of this cycle: never; each keeps what Radix and its own handlers do.
+
+**Done when**
+
+- `npx vitest run src/components/shell` in `frontend/` passes, with these cases among them in `GuestScrim.test.tsx`: `closes on Enter and on Space and prevents each, with focus outside "Log in"`; `closes on Enter and on Space and prevents neither, with focus on "Log in"`; `stays open on a repeated Enter and prevents it`; and `adds its two listeners when it opens, keeps them through a re-render that hands it a new onClose, and removes them when it closes`.
+- `uv run pytest tests/api_tests/test_record_citation_guard.py -q` prints `2 passed`.
+- In headless Chromium, as a guest on a practice's page with "Start run" focused, Enter dims the screen, and then Enter, Space and Escape each bring it back with the address and the focus unchanged.
+- In the same check, with the screen dimmed and "Log in" focused, Enter and Space each bring the screen back and open Clerk's dialog.
+- In headless Chromium, the cycle's Judgement holds but for Safari: one alpha of 0.35 behind the menu, the sheet, the picker's list, the list to rate an answer, "Discard this deck?" and the screen dimmed for a guest, and the card's key closed alone by Escape, by the "i", by a press in the sheet and by a press above it.
+
+**Debrief**
+
+None.
