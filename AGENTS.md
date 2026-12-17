@@ -27,7 +27,7 @@
 
 - Regenerate frontend/src/api/types.ts with `npm run gen:api` after any change under app/models/ or app/routers/, commit it with that change, and never edit it by hand.
   - Reason: ADR 006
-- Commit a frontend change only when `npx vitest run`, `npm run lint` and `npm run build` are all clean over the whole frontend.
+- Commit a frontend change only when `npx vitest run`, `npm run lint` and `npm run build` are all clean over the whole frontend, and a backend change only when `uv run pytest` is clean but for the record citation guard.
   - Reason: ADR 041
 - Never push to main; a change reaches main only by a pull request with every CI check green.
   - Reason: ADR 041
