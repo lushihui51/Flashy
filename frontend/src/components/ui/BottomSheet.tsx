@@ -44,7 +44,7 @@ export default function BottomSheet({
   const notePress = useEffectEvent((event: PointerEvent) => {
     pressBeganDimmed.current = dimmed;
     // Closed here and not at the click: a modal dialog still open by then would keep the click
-    // from "Log in", and typing from the log-in dialog it opens (ADR 151).
+    // from "Log in", and typing from the log-in dialog it opens (ADR 153).
     if (dimmed && logIn.current?.contains(event.target as Node)) onClose();
   });
   useEffect(() => {

@@ -296,7 +296,7 @@ function RunCardView({ runId, currentCard }: { runId: string; currentCard: Curre
   };
 
   // Not guarded: a chosen rating goes only to the address, so a guest chooses one as a user
-  // does; "Next card" is what only a user can do (ADR 151).
+  // does; "Next card" is what only a user can do (ADR 153).
   const rate = (fieldDefId: string, rating: number) => {
     const next = new URLSearchParams(params);
     next.set(`${RATING_PARAM_PREFIX}${fieldDefId}`, String(rating));
