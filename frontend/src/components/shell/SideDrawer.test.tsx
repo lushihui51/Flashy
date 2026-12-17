@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { createMemoryRouter, MemoryRouter, RouterProvider, useLocation } from 'react-router-dom';
 import { renderWithRouter } from 'src/test/testUtils';
 import SideDrawer from 'src/components/shell/SideDrawer';
 
@@ -14,7 +14,7 @@ function LocationProbe() {
 }
 
 describe('SideDrawer', () => {
-  it('renders Home, Your library, All practices, then About, Privacy and Settings at its foot, in order when open', () => {
+  it('renders Home, Your library, All practices, then About & Privacy and Settings at its foot, in order when open', () => {
     renderWithRouter(<SideDrawer open onClose={() => {}} triggerRef={triggerRef} />);
 
     const items = screen.getAllByRole('link');
@@ -22,22 +22,53 @@ describe('SideDrawer', () => {
       'Home',
       'Your library',
       'All practices',
-      'About',
-      'Privacy',
+      'About & Privacy',
       'Settings',
     ]);
   });
 
-  it('leads About to /about', () => {
+  it('leads About & Privacy to /about', () => {
     renderWithRouter(<SideDrawer open onClose={() => {}} triggerRef={triggerRef} />);
 
-    expect(screen.getByRole('link', { name: 'About' })).toHaveAttribute('href', '/about');
+    expect(screen.getByRole('link', { name: 'About & Privacy' })).toHaveAttribute('href', '/about');
   });
 
-  it('leads Privacy to /privacy', () => {
-    renderWithRouter(<SideDrawer open onClose={() => {}} triggerRef={triggerRef} />);
+  it('marks About & Privacy as the open page at /about and at /privacy, and no other block', () => {
+    for (const address of ['/about', '/privacy']) {
+      const { unmount } = renderWithRouter(
+        <SideDrawer open onClose={() => {}} triggerRef={triggerRef} />,
+        [address],
+      );
 
-    expect(screen.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
+      const marked = screen
+        .getAllByRole('link')
+        .filter((link) => link.getAttribute('aria-current') === 'page');
+      expect(
+        marked.map((link) => link.textContent),
+        address,
+      ).toEqual(['About & Privacy']);
+      unmount();
+    }
+  });
+
+  it('opens About & Privacy in place of Privacy, and over any other page, so one back leaves it', async () => {
+    const user = userEvent.setup();
+    for (const [from, entries] of [
+      ['/privacy', ['/library', '/privacy']],
+      ['/library', ['/library']],
+    ] as const) {
+      const router = createMemoryRouter(
+        [{ path: '*', element: <SideDrawer open onClose={() => {}} triggerRef={triggerRef} /> }],
+        { initialEntries: [...entries], initialIndex: entries.length - 1 },
+      );
+      const { unmount } = render(<RouterProvider router={router} />);
+
+      await user.click(screen.getByRole('link', { name: 'About & Privacy' }));
+      expect(router.state.location.pathname, from).toBe('/about');
+      await act(() => router.navigate(-1));
+      expect(router.state.location.pathname, from).toBe('/library');
+      unmount();
+    }
   });
 
   it('leads Settings to /settings', () => {

@@ -101,7 +101,7 @@ Close calls:
 
 **Status**
 
-- [ ]
+- [x]
 
 **Goal**
 
@@ -170,4 +170,13 @@ export const FOOT_NAV_ITEMS: NavItem[] = [
 
 **Debrief**
 
-None.
+- `npx vitest run src/components/shell/SideDrawer.test.tsx` in `frontend/`: `Test Files 1 passed (1)`, `Tests 13 passed (13)`, the three named cases among them. With `|| atAlso` taken out of `NavBlock`, so the block is judged open only as `NavLink` judged it, `marks About & Privacy as the open page at /about and at /privacy, and no other block` failed.
+- `grep -nE "label: '(About|Privacy)'" frontend/src/components/shell/navItems.ts` printed nothing, exit 1.
+- In headless Chromium at 390 by 844, signed out of Clerk, as a guest and as a user: `/tmp/claude-1000/s/065010784403/scratchpad/070-T2/library-menu-user-390x844.png` matches drawing 52 and the first screen of drawing 63 but for the header's "Log in" where the drawings have the account's circle, and the decks behind the dimming, which are the dev database's; the block measured x 12, y 724, 264 by 48, its mark 20 by 20 at x 29, y 738, as drawing 52's block and mark measure, and the mark's four paths are the four Details gives. A press on the block showed `/tmp/claude-1000/s/065010784403/scratchpad/070-T2/about-from-menu-user-390x844.png`, which matches the second screen of drawing 63 but for the same header. The guest's screenshots beside them differ only by the example banner and the place it pushes everything to.
+- In the same check, at 390 by 844 and at 1440 by 900, as a guest and as a user, 4 passes of 4: from `/library`, "Open menu" listed `Home, Your library [current], All practices, About & Privacy, Settings`; the block showed `/about`, "About Flashy", `history.length` 3; presses on Privacy and About, then Tab and Enter, Shift+Tab and Enter, Tab and Enter, each showed the half pressed with focus on it, `history.length` still 3; on Privacy the menu listed `About & Privacy [current]` and no other block current; the block showed `/about` with `history.length` 3; one `goBack()` showed `/library`, "Your library". On a fresh `/privacy`, Enter on the focused block showed `/about` with the menu closed and the history no longer. The check is `/tmp/claude-1000/s/065010784403/scratchpad/070-T2/check.js`, its output `result-guest.txt` and `result-user.txt` beside it. The view was switched to a user's for it and back to a guest's after.
+- Tests: `leads About to /about` now asserts `leads About & Privacy to /about`, and `renders Home, Your library, All practices, then About, Privacy and Settings at its foot, in order when open` the menu's new list, each as the Done when names. `leads Privacy to /privacy` is removed, the menu having no Privacy block. Added `opens About & Privacy in place of Privacy, and over any other page, so one back leaves it`, since the replace at an address of `alsoAt` is a decided promise no other test holds; with the link's `replace` taken out it failed.
+- `npx vitest run` over the whole frontend: `Test Files 91 passed (91)`, `Tests 872 passed (872)`; `npm run lint` clean; `npm run build` exit 0, with the chunk-size warning it printed before this task.
+
+Close calls:
+
+- [x] The header in every screenshot shows "Log in" where drawings 52 and 63 show the account's circle, since every check runs signed out of Clerk; the menu and the page beneath are what this task draws. Settled: the drawings show a logged-in user's header, which this task does not touch.

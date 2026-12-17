@@ -1,6 +1,6 @@
 import { type RefObject } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { NavLink } from 'react-router-dom';
+import { Link, useLocation, useMatch } from 'react-router-dom';
 import { FOOT_NAV_ITEMS, NAV_ITEMS, type NavItem } from 'src/components/shell/navItems';
 
 type SideDrawerProps = {
@@ -12,28 +12,41 @@ type SideDrawerProps = {
   triggerRef: RefObject<HTMLButtonElement | null>;
 };
 
-/** The menu's links, one block each, the open page's drawn pressed; following one closes the menu
- * through `onClose`. */
+/** One block of the menu, drawn pressed and marked as the current page wherever its item is the
+ * open page's; following it closes the menu through `onClose`. */
+function NavBlock({ item, onClose }: { item: NavItem; onClose: () => void }) {
+  const { label, to, icon: Icon, end, alsoAt } = item;
+  const { pathname } = useLocation();
+  const atAlso = alsoAt?.includes(pathname) ?? false;
+  const isOpen = useMatch({ path: to, end: end ?? false }) !== null || atAlso;
+  return (
+    <Link
+      to={to}
+      // From another address of the same page, the block swaps the page's entry in the history as
+      // its own switch does, so back still leaves the page in one press. Elsewhere `undefined`
+      // keeps the link's own choice, which replaces only when it leads to the address already open.
+      replace={atAlso || undefined}
+      onClick={onClose}
+      aria-current={isOpen ? 'page' : undefined}
+      className={`tappable flex h-12 items-center gap-3 rounded-2xl px-4 text-body font-semibold ${
+        isOpen
+          ? 'tappable-pressed bg-(--color-ink) text-(--color-surface)'
+          : 'bg-(--color-surface) text-(--color-ink)'
+      }`}
+    >
+      <Icon aria-hidden="true" className="h-5 w-5" />
+      {label}
+    </Link>
+  );
+}
+
+/** The menu's links, one block each. */
 function NavList({ items, onClose }: { items: NavItem[]; onClose: () => void }) {
   return (
     <ul className="flex flex-col gap-3">
-      {items.map(({ label, to, icon: Icon, end }) => (
-        <li key={to}>
-          <NavLink
-            to={to}
-            end={end}
-            onClick={onClose}
-            className={({ isActive }) =>
-              `tappable flex h-12 items-center gap-3 rounded-2xl px-4 text-body font-semibold ${
-                isActive
-                  ? 'tappable-pressed bg-(--color-ink) text-(--color-surface)'
-                  : 'bg-(--color-surface) text-(--color-ink)'
-              }`
-            }
-          >
-            <Icon aria-hidden="true" className="h-5 w-5" />
-            {label}
-          </NavLink>
+      {items.map((item) => (
+        <li key={item.to}>
+          <NavBlock item={item} onClose={onClose} />
         </li>
       ))}
     </ul>
