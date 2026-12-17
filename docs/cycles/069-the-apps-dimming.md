@@ -176,8 +176,8 @@ type ScrimProps = {
 
 Close calls:
 
-- [ ] Tab and Shift+Tab keep focus on the open key, as Radix's popover loops focus inside its content and the key holds nothing to focus; a keyboard user leaves it by Escape alone, which returns focus to the "i". Read `Popover.Content` in `CardSheetContent` in `frontend/src/components/run/RunBreakdown.tsx`.
-- [ ] With the text at 32px on a phone, Radix moves the key off the place drawing 56 gives it wherever it would leave the window, as for a guest, whose key stood at the top 146px over the card's title; only a person judges how that reads.
+- [x] Tab and Shift+Tab keep focus on the open key, as Radix's popover loops focus inside its content and the key holds nothing to focus; a keyboard user leaves it by Escape alone, which returns focus to the "i". Read `Popover.Content` in `CardSheetContent` in `frontend/src/components/run/RunBreakdown.tsx`. Settled: the engineer accepts it as it is, since the key holds nothing to move to and Escape closes it.
+- [x] With the text at 32px on a phone, Radix moves the key off the place drawing 56 gives it wherever it would leave the window, as for a guest, whose key stood at the top 146px over the card's title; only a person judges how that reads. Settled: the engineer accepts it as it is, since part of the key would otherwise lie outside the window.
 - [x] The key's top lies 2.8px or 3.2px above the "i"'s bottom rather than 3px, since the "i" sits at a fractional height and Radix places the key at whole pixels; only a person can say whether 0.2px reads against drawing 56. Settled: it is the rounding of the offsets the task gives, and 0.2px is under one pixel of any screen.
 - [x] The screenshot's header shows "Log in" where drawing 56 shows the account's circle, since every check runs signed out of Clerk; the header stays undimmed beneath the key, as drawing 56 draws it. Settled: the drawing shows a logged-in user's header, which this task does not touch.
 
