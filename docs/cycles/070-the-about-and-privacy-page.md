@@ -23,7 +23,7 @@ Judgement: From Your library, the engineer opens the menu and sees "About & Priv
 
 **Status**
 
-- [ ]
+- [x]
 
 **Goal**
 
@@ -86,7 +86,16 @@ export default function AboutPrivacyPage(): ReactNode;
 
 **Debrief**
 
-None.
+- `npx vitest run src/pages/AboutPrivacyPage.test.tsx src/pages/AboutPage.test.tsx src/pages/PrivacyPage.test.tsx src/App.test.tsx` in `frontend/`: `Test Files 4 passed (4)`, `Tests 14 passed (14)`, the three named cases among them, each mounting `appRoutes` on a memory router. With the links' `replace` taken out, `replaces the history entry at each switch, so back leaves the page` failed; with the switch keyed on the address, so it is drawn afresh at each switch, `keeps focus on the pressed half` failed. In jsdom the entry before `/about` is `/nowhere`, whose page fetches nothing; the browser check below covers Your library.
+- In headless Chromium, signed out of Clerk, as a guest and as a user, at 390 by 844 and at 1440 by 900: from `/library`, "Open menu" then "About" showed `/about` with `history.length` 3; three presses on the switch, to Privacy, About and Privacy, left `history.length` at 3, each with focus on the half pressed; one `goBack()` showed `/library`, its heading "Your library", 4 passes of 4. On the same pages, Tab then Enter from "About" showed Privacy, and Shift+Tab then Enter showed About, focus staying on the half pressed. The check is `/tmp/claude-1000/s/065010784403/scratchpad/070-T1/check.js`, its output `result-guest.txt` and `result-user.txt` beside it. The view was switched to a user's for it and back to a guest's after.
+- In the same check at 390 by 844, on both halves and both viewers: the track measured x 16, width 358, height 44, its top 16px beneath the header's bottom (82 under a user's 66px header, 120 under a guest's 104px header with the example banner), radius full, padding 4px, gap 4px, no border and no shadow, its fill computed `oklab(0.886865 -0.00212163 -0.012026 / 0.5)`; each half 173 by 36 at x 20 and x 197, radius full, 15px, 600, a 20px line, its name centred; the open half `rgb(255, 255, 255)` behind `rgb(23, 33, 43)` and `aria-current="page"`, the other transparent with `rgb(92, 102, 114)` and no `aria-current`; the heading's top 20px beneath the track's bottom. `/tmp/claude-1000/s/065010784403/scratchpad/070-T1/about-user-390x844.png` and `/tmp/claude-1000/s/065010784403/scratchpad/070-T1/privacy-user-390x844.png` match drawing 53's two screens but for the header's "Log in" where the drawing has the account's circle, and Privacy's first sentence, as Out of scope names; the guest's screenshots beside them differ from the user's only by the banner and the place it pushes everything to.
+- In the same check at 1440 by 900: the column spans x 400 to 1040, and the track x 416 to 1024, width 608, on both halves and both viewers.
+- `npx vitest run` over the whole frontend: `Test Files 91 passed (91)`, `Tests 871 passed (871)`; `npm run lint` and `npm run build` clean.
+
+Close calls:
+
+- [ ] A half focused from the keyboard shows the browser's own focus ring, a dark outline following its rounded shape, as `/tmp/claude-1000/s/065010784403/scratchpad/070-T1/about-focus-guest-1440x900.png` shows; drawing 53 draws no focused half, and no other link of the app draws a ring of its own. Read `AboutPrivacyPage` in `frontend/src/pages/AboutPrivacyPage.tsx`.
+- [x] The header in every screenshot shows "Log in" where drawing 53 shows the account's circle, since every check runs signed out of Clerk; the switch and the page beneath it are what this task draws. Settled: the drawing shows a logged-in user's header, which this task does not touch.
 
 ### T2 — The menu's one block
 
