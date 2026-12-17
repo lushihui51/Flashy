@@ -181,7 +181,7 @@ A guest at a keyboard brings the dimmed screen back with Enter or Space, which d
 - The existing key listener of `GuestScrim` must answer Enter and Space as well as Escape, when the key goes down. Unless focus is inside "Log in", it must first prevent the key's own action. The screen must keep its two listeners. (decided)
 - The key listener must follow ADR 153, and the comment above the line that adds it must no longer cite ADR 151. Whether the changed code carries a comment, and whether that comment cites a record, is the builder's verdict by the comment rules.
 - Escape keeps its own action, since an open sheet hears Escape first and leaves it to this screen.
-- A key held down sends `keydown` again with `repeat` true. Prevent such a repeat of Enter or Space and leave the screen dimmed, so that a guest who holds Enter on the control that dimmed the screen does not see it come back and dim by turns.
+- A key held down sends `keydown` again with `repeat` true. The listener must prevent such a repeat of Enter or Space and leave the screen dimmed, so that a guest who holds Enter on the control that dimmed the screen does not see it come back and dim by turns. (decided)
 - The doc comment on `onClose` in `GuestScrimProps` names Escape alone, and follows.
 
 **Out of scope**
