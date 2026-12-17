@@ -26,7 +26,7 @@ function PracticeRow({ practice }: { practice: PracticeSummary }) {
       className="flex min-w-0 items-center gap-3 py-3.25 pr-3 pl-4"
     >
       <span className="flex min-w-0 flex-1 flex-col gap-1.25">
-        <span className="line-clamp-2 text-base leading-5 font-semibold break-words text-(--color-ink)">
+        <span className="line-clamp-2 text-base leading-5 font-semibold text-(--color-ink)">
           <MarkedName mark={<PracticeMark />} name={practice.name} />
         </span>
         <DeckLine decks={practice.decks} />

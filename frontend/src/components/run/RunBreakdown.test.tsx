@@ -411,10 +411,11 @@ describe('RunBreakdown', () => {
       }
     });
 
-    it('the "i" opens the key, which names the seven marks, and a tap on the layer closes it', async () => {
+    it('the "i" opens the key, which names the seven marks, and a press on the dimming closes it', async () => {
       const user = userEvent.setup();
       renderSheet();
       expect(screen.queryByRole('dialog', { name: 'Key' })).not.toBeInTheDocument();
+      const sheetScrim = screen.getByTestId('scrim');
 
       await user.click(screen.getByRole('button', { name: 'Key' }));
 
@@ -426,10 +427,26 @@ describe('RunBreakdown', () => {
       expect(key.getByText('Prompt')).toBeInTheDocument();
       expect(key.getByText('Answer')).toBeInTheDocument();
 
-      await user.click(screen.getByTestId('key-layer'));
+      const [keyScrim] = screen.getAllByTestId('scrim').filter((scrim) => scrim !== sheetScrim);
+      await user.click(keyScrim!);
 
       expect(screen.queryByRole('dialog', { name: 'Key' })).not.toBeInTheDocument();
       expect(screen.getByRole('dialog', { name: 'chmod' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Key' })).toHaveFocus();
+    });
+
+    it('Escape closes the key alone and returns focus to the "i"', async () => {
+      const user = userEvent.setup();
+      renderSheet();
+
+      await user.click(screen.getByRole('button', { name: 'Key' }));
+      expect(screen.getByRole('dialog', { name: 'Key' })).toBeInTheDocument();
+      await user.keyboard('{Escape}');
+
+      expect(screen.queryByRole('dialog', { name: 'Key' })).not.toBeInTheDocument();
+      expect(screen.getByRole('dialog', { name: 'chmod' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Key' })).toHaveFocus();
+      expect(screen.getByTestId('search')).toHaveTextContent('?card=c9');
     });
 
     it('a second tap on the "i" closes the key', async () => {
@@ -440,6 +457,7 @@ describe('RunBreakdown', () => {
       await user.click(screen.getByRole('button', { name: 'Key' }));
 
       expect(screen.queryByRole('dialog', { name: 'Key' })).not.toBeInTheDocument();
+      expect(screen.getByRole('dialog', { name: 'chmod' })).toBeInTheDocument();
     });
 
     it('shows "Edit card" with a pencil under the record card', () => {

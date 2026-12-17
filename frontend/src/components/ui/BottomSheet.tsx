@@ -15,6 +15,8 @@ type BottomSheetProps = {
   /** So focus returns to whatever opened the sheet on close — see SideDrawer's
    * triggerRef for why this is manual rather than Radix's own trigger tracking. */
   triggerRef: RefObject<HTMLButtonElement | null>;
+  /** Set to the sheet's panel while the sheet is open. */
+  panelRef?: RefObject<HTMLDivElement | null>;
   id?: string;
   ariaLabel?: string;
   ariaLabelledBy?: string;
@@ -31,6 +33,7 @@ export default function BottomSheet({
   open,
   onClose,
   triggerRef,
+  panelRef,
   id,
   ariaLabel,
   ariaLabelledBy,
@@ -44,7 +47,7 @@ export default function BottomSheet({
   const notePress = useEffectEvent((event: PointerEvent) => {
     pressBeganDimmed.current = dimmed;
     // Closed here and not at the click: a modal dialog still open by then would keep the click
-    // from "Log in", and typing from the log-in dialog it opens (ADR 151).
+    // from "Log in", and typing from the log-in dialog it opens (ADR 153).
     if (dimmed && logIn.current?.contains(event.target as Node)) onClose();
   });
   useEffect(() => {
@@ -64,9 +67,10 @@ export default function BottomSheet({
       <Dialog.Portal>
         <Dialog.Overlay
           data-testid="scrim"
-          className="fixed inset-0 z-20 bg-(--color-ink)/50"
+          className="fixed inset-0 z-20 dimming"
         />
         <Dialog.Content
+          ref={panelRef}
           id={id}
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy}

@@ -166,7 +166,7 @@ export default function PracticeCreatePage() {
           {pickedDecks.map((deck) => (
             <li key={deck.id} className="flex items-center gap-4 py-3">
               <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="line-clamp-2 text-body leading-5 font-semibold break-words text-(--color-ink)">
+                <span className="line-clamp-2 text-body leading-5 font-semibold text-(--color-ink)">
                   <MarkedName mark={<DeckMark />} name={deck.name} />
                 </span>
                 <span className="text-label leading-4 text-(--color-aside)">

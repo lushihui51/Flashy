@@ -184,7 +184,6 @@ describe('HomeRunRow', () => {
         .getAllByRole('img', { name: 'Deck' })
         .map((deckMark) => deckMark.parentElement!.parentElement!);
       expect(deckLines.map((line) => line.textContent)).toEqual([' Commands', ' Ports']);
-      deckLines.forEach((line) => expect(line).toHaveClass('line-clamp-2', 'break-words'));
       const counts = ['3 passed', '2 failed', '1 retrying', '68 unseen'].map((words) =>
         within(details).getByText(
           (_, element) =>

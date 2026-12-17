@@ -7,6 +7,7 @@ import Scrim from 'src/components/ui/Scrim';
 const RECT = { left: 16, top: 120, right: 374, bottom: 166, width: 358, height: 46, x: 16, y: 120 };
 const BANNER = { left: 0, top: 0, right: 390, bottom: 44, width: 390, height: 44, x: 0, y: 0 };
 const LOG_IN = { left: 300, top: 56, right: 374, bottom: 92, width: 74, height: 36, x: 300, y: 56 };
+const PANEL = { left: 0, top: 455, right: 390, bottom: 844, width: 390, height: 389, x: 0, y: 455 };
 
 const BANNER_CUT_OUT =
   'M 0 0 H 390 A 0 0 0 0 1 390 0 V 44 A 0 0 0 0 1 390 44 H 0 A 0 0 0 0 1 0 44 V 0 A 0 0 0 0 1 0 0 Z';
@@ -50,11 +51,9 @@ function runFrame() {
 function Harness({
   onDismiss,
   onBeneathClick = () => {},
-  strength = 'fifth',
 }: {
   onDismiss?: () => void;
   onBeneathClick?: () => void;
-  strength?: 'fifth' | 'half';
 }) {
   const control = useRef<HTMLInputElement>(null);
   return (
@@ -63,7 +62,7 @@ function Harness({
       <button type="button" onClick={onBeneathClick}>
         Beneath
       </button>
-      <Scrim lit={[control]} onDismiss={onDismiss} strength={strength} />
+      <Scrim lit={[control]} onDismiss={onDismiss} />
     </>
   );
 }
@@ -89,9 +88,45 @@ function TwoLit({ logInMounted = true }: { logInMounted?: boolean }) {
           }}
         />
       )}
-      <Scrim lit={[banner, logIn]} strength="half" />
+      <Scrim lit={[banner, logIn]} />
     </>
   );
+}
+
+/** A scrim that dims one panel, rounded at its top corners as a sheet is, and leaves a control
+ * lit. */
+function DimsPanel({
+  panelMounted = true,
+  onDismiss,
+}: {
+  panelMounted?: boolean;
+  onDismiss?: () => void;
+}) {
+  const panel = useRef<HTMLDivElement>(null);
+  const control = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      {panelMounted && (
+        <div
+          ref={panel}
+          aria-label="Panel"
+          style={{
+            borderTopLeftRadius: '20px',
+            borderTopRightRadius: '20px',
+            borderBottomRightRadius: '0px',
+            borderBottomLeftRadius: '0px',
+          }}
+        />
+      )}
+      <input ref={control} aria-label="Control" />
+      <Scrim lit={[control]} dims={panel} onDismiss={onDismiss} />
+    </>
+  );
+}
+
+/** What the scrim dims, inside it. */
+function dimmedLayers(): HTMLElement[] {
+  return Array.from(screen.getByTestId('scrim').querySelectorAll<HTMLElement>('.dimming'));
 }
 
 function RemovedOnDismiss({ onBeneathClick }: { onBeneathClick: () => void }) {
@@ -103,7 +138,7 @@ function RemovedOnDismiss({ onBeneathClick }: { onBeneathClick: () => void }) {
       <button type="button" onClick={onBeneathClick}>
         Beneath
       </button>
-      {open && <Scrim lit={[control]} onDismiss={() => setOpen(false)} strength="fifth" />}
+      {open && <Scrim lit={[control]} onDismiss={() => setOpen(false)} />}
     </>
   );
 }
@@ -154,7 +189,7 @@ describe('Scrim', () => {
               borderBottomLeftRadius: '0px',
             }}
           />
-          <Scrim lit={[control]} onDismiss={() => {}} strength="half" />
+          <Scrim lit={[control]} onDismiss={() => {}} />
         </>
       );
     }
@@ -166,13 +201,56 @@ describe('Scrim', () => {
     );
   });
 
-  it('dims at a fifth of ink for fifth and at a half for half', () => {
-    const { unmount } = render(<Harness strength="fifth" />);
-    expect(screen.getByTestId('scrim')).toHaveClass('bg-(--color-ink)/20');
-    unmount();
+  it("dims at the app's one strength", () => {
+    render(<Harness />);
+    expect(screen.getByTestId('scrim')).toHaveClass('dimming');
+  });
 
-    render(<Harness strength="half" />);
-    expect(screen.getByTestId('scrim')).toHaveClass('bg-(--color-ink)/50');
+  it('dims the one element it is given, in its corners, and still catches a press beside it', () => {
+    mockRects({ Panel: PANEL, Control: RECT });
+    const onDismiss = vi.fn();
+    render(<DimsPanel onDismiss={onDismiss} />);
+
+    const scrim = screen.getByTestId('scrim');
+    expect(scrim).not.toHaveClass('dimming');
+    const [dimmed, ...others] = dimmedLayers();
+    expect(others).toHaveLength(0);
+    expect(dimmed).toHaveStyle({
+      left: '0px',
+      top: '455px',
+      width: '390px',
+      height: '389px',
+      borderRadius: '20px 20px 0px 0px',
+    });
+    // The lit control's hole is cut out of the dimmed panel too.
+    expect(scrim.style.clipPath).toContain('M 16 120 H 374');
+
+    const event = createEvent.pointerDown(scrim);
+    fireEvent(scrim, event);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it('follows the element it dims when its box moves between two frames', () => {
+    const rect = mockRects({ Panel: PANEL, Control: RECT });
+    render(<DimsPanel />);
+
+    rect.mockRestore();
+    mockRects({ Panel: { ...PANEL, top: 300, height: 544, y: 300 }, Control: RECT });
+    runFrame();
+    expect(dimmedLayers()[0]).toHaveStyle({ top: '300px', height: '544px' });
+  });
+
+  it('dims nothing when the element it is given is not mounted, and still catches a press', () => {
+    mockRects({ Panel: PANEL, Control: RECT });
+    const onDismiss = vi.fn();
+    render(<DimsPanel panelMounted={false} onDismiss={onDismiss} />);
+    runFrame();
+
+    expect(screen.getByTestId('scrim')).not.toHaveClass('dimming');
+    expect(dimmedLayers()).toHaveLength(0);
+    fireEvent.pointerDown(screen.getByTestId('scrim'));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
   it('cuts one hole over each named element, each in its own corners', () => {
@@ -244,7 +322,7 @@ describe('Scrim', () => {
     const { rerender } = render(<Harness />);
     const pending = [...frames.keys()];
 
-    rerender(<Harness strength="half" />);
+    rerender(<Harness />);
     expect([...frames.keys()]).toEqual(pending);
     expect(document.documentElement.style.overflow).toBe('hidden');
   });

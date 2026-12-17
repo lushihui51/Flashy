@@ -16,8 +16,8 @@
   - Reason: fastapi dev reloads new models before the schema
 - Before reverting an applied migration, take the dev database back past it with `alembic downgrade`; where it has no downgrade, restore the dump, once the human agrees.
   - Reason: alembic fails on a revision whose file is gone
-- See a page of the running app, or check a frontend change, in headless Chromium through playwright-core, from the scratchpad against localhost:5173.
-- Comment or uncomment `DEV_AUTH_USER_ID` in .env and `VITE_DEV_AUTH` in frontend/.env together, then restart the API: uncommented, the running app shows a user's view; commented out, a guest's.
+- See a page of the running app, or check a frontend change, in headless Chromium through playwright-core, from the scratchpad: a guest's view at localhost:5173, a user's at localhost:5174.
+- Serve the user's view with `DEV_AUTH_USER_ID=<id> PERMITTED_ORIGINS='["http://localhost:5174"]' uv run fastapi dev --port 8001` and `VITE_DEV_AUTH=1 VITE_API_BASE_URL=http://localhost:8001 npm run dev -- --port 5174`, the id from .env.
   - Reason: ADR 145, ADR 132
 - Run a browser check signed out of Clerk, at each of a drawing's screen sizes, as a user and as a guest.
   - Reason: ADR 132
@@ -27,7 +27,7 @@
 
 - Regenerate frontend/src/api/types.ts with `npm run gen:api` after any change under app/models/ or app/routers/, commit it with that change, and never edit it by hand.
   - Reason: ADR 006
-- Commit a frontend change only when `npx vitest run`, `npm run lint` and `npm run build` are all clean over the whole frontend.
+- Commit a frontend change only when `npx vitest run`, `npm run lint` and `npm run build` are all clean over the whole frontend, and a backend change only when `uv run pytest` is clean but for the record citation guard.
   - Reason: ADR 041
 - Never push to main; a change reaches main only by a pull request with every CI check green.
   - Reason: ADR 041

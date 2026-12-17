@@ -19,7 +19,7 @@ export default function RunRow({ run }: { run: RunListing }) {
     >
       <span className="flex min-w-0 flex-col gap-1">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="min-w-0 text-body leading-5 font-semibold break-words text-(--color-ink)">
+          <span className="min-w-0 text-body leading-5 font-semibold text-(--color-ink)">
             <MarkedName mark={<RunMark />} name={formatRunDay(run.day, run.day_index)} />
           </span>
           <RunStatusBadge status={run.status} />

@@ -35,10 +35,7 @@ export default function AssistantBlock({
           both where the two no longer fit side by side. */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 grow basis-36">
-          <span
-            id={nameId}
-            className="line-clamp-2 text-action leading-6 font-semibold break-words"
-          >
+          <span id={nameId} className="line-clamp-2 text-action leading-6 font-semibold">
             {assistant.name ?? `Unnamed assistant ${assistant.unnamed_number}`}
           </span>
           <span className="block text-label leading-4.5 text-(--color-aside)">

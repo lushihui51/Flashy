@@ -1,5 +1,7 @@
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
+import * as Popover from '@radix-ui/react-popover';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, Pencil } from 'lucide-react';
 import { startChosenCards } from 'src/api/run';
@@ -11,6 +13,7 @@ import KeyButton from 'src/components/ui/KeyButton';
 import MasteryCircle from 'src/components/ui/MasteryCircle';
 import PromptMark from 'src/components/ui/PromptMark';
 import RatingMark from 'src/components/ui/RatingMark';
+import Scrim from 'src/components/ui/Scrim';
 import type { components } from 'src/api/types';
 import { CHANGE_KINDS, CHANGE_WORDS, countChanges, type ChangeKind } from 'src/lib/changeKinds';
 import { failureSentence } from 'src/lib/failureSentence';
@@ -105,7 +108,7 @@ function SheetField({
   return (
     <div className="flex flex-col gap-1 pt-2.5 pb-3">
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-        <span className="min-w-0 flex-1 text-label break-words text-(--color-aside)">
+        <span className="min-w-0 flex-1 text-label text-(--color-aside)">
           {fieldLabel(field.name)}
         </span>
         <span
@@ -138,12 +141,7 @@ function KeyEntry({ mark, word }: { mark: ReactNode; word: string }) {
 
 function MarksKey() {
   return (
-    <div
-      role="dialog"
-      aria-label="Key"
-      // No wider than the card less its left offset on each side, so it stays within the sheet.
-      className="tappable absolute top-3.5 left-3 z-2 flex w-60 max-w-[calc(100%-1.5rem)] flex-col gap-2 rounded-2xl bg-(--color-surface) px-3.5 py-3 text-label text-(--color-ink)"
-    >
+    <>
       <div className="font-semibold">Prompt</div>
       <div className="flex flex-wrap gap-x-3.5 gap-y-1.5">
         <KeyEntry mark={<PromptMark shown />} word="shown" />
@@ -160,20 +158,24 @@ function MarksKey() {
         ))}
         <KeyEntry mark={<RatingMark rating={null} />} word={NOT_ASKED} />
       </div>
-    </div>
+    </>
   );
 }
 
 function CardSheetContent({
   card,
   titleId,
+  panelRef,
   onEdit,
 }: {
   card: BreakdownCard;
   titleId: string;
+  /** The sheet's panel, which the key dims. */
+  panelRef: RefObject<HTMLDivElement | null>;
   onEdit: () => void;
 }) {
   const [keyOpen, setKeyOpen] = useState(false);
+  const keyRingRef = useRef<HTMLSpanElement>(null);
 
   const shownFields = card.fields.flatMap((field) => {
     const value = fieldValue(card, field);
@@ -196,23 +198,10 @@ function CardSheetContent({
 
   return (
     <>
-      {/* The sheet's panel is the stacking context, so the "i" and the key, inside the scrolling
-          area, still rise above this layer. */}
-      {keyOpen && (
-        <div
-          aria-hidden="true"
-          data-testid="key-layer"
-          onClick={() => setKeyOpen(false)}
-          className="absolute inset-0 z-1 rounded-t-block bg-(--color-ink)/35"
-        />
-      )}
       {/* The title is never narrower than its longest word, so the circle wraps beneath it
           once that word no longer fits beside it. */}
       <div className="flex flex-wrap items-center gap-3">
-        <h2
-          id={titleId}
-          className="max-w-full flex-1 text-2xl font-bold break-words text-(--color-ink)"
-        >
+        <h2 id={titleId} className="max-w-full flex-1 text-2xl font-bold text-(--color-ink)">
           {cardTitle(card)}
         </h2>
         <MasteryCircle readiness={card.readiness} size="sheet" change={card.change} />
@@ -220,10 +209,43 @@ function CardSheetContent({
       {/* Padded out to the sheet's edge, or scrolling would clip the "i" off the card's corner. */}
       <div className="-mx-4 -mt-3.25 max-h-[65vh] overflow-y-auto px-4 pt-3.25">
         <div className="outlined-ink relative rounded-block bg-(--color-surface) px-4 text-(--color-ink)">
-          <span className="absolute -top-3.25 -left-3.25 z-3 block rounded-[0.9375rem] bg-(--color-surface) p-0.5">
-            <KeyButton open={keyOpen} onClick={() => setKeyOpen((open) => !open)} />
-          </span>
-          {keyOpen && <MarksKey />}
+          <Popover.Root open={keyOpen} onOpenChange={setKeyOpen}>
+            <span
+              ref={keyRingRef}
+              className="absolute -top-3.25 -left-3.25 block rounded-[0.9375rem] bg-(--color-surface) p-0.5"
+            >
+              <Popover.Trigger asChild>
+                <KeyButton open={keyOpen} />
+              </Popover.Trigger>
+            </span>
+            {/* In a portal, since the sheet's panel starts a stacking context beneath the scrim. */}
+            <Popover.Portal>
+              <Popover.Content
+                aria-label="Key"
+                side="bottom"
+                align="start"
+                sideOffset={-3}
+                alignOffset={23}
+                collisionPadding={16}
+                onInteractOutside={(event) => {
+                  // Radix counts a press on the "i" as outside the key, and would then leave focus
+                  // where the press put it; the "i" closes the key itself, and focus returns to it.
+                  if (keyRingRef.current?.contains(event.target as Node)) event.preventDefault();
+                }}
+                className="tappable z-60 flex max-h-(--radix-popover-content-available-height) w-60 max-w-(--radix-popover-content-available-width) flex-col gap-2 overflow-y-auto rounded-2xl bg-(--color-surface) px-3.5 py-3 text-label text-(--color-ink) focus:outline-none"
+              >
+                {/* A portal of its own, since the wrapper Radix positions the key in is moved by a
+                    transform, which would place a fixed scrim inside it by the wrapper and not by
+                    the window. Radix still counts a press on it as inside the key and the sheet,
+                    by React's tree, so the press closes the key alone. */}
+                {createPortal(
+                  <Scrim lit={[keyRingRef]} dims={panelRef} onDismiss={() => setKeyOpen(false)} />,
+                  document.body,
+                )}
+                <MarksKey />
+              </Popover.Content>
+            </Popover.Portal>
+          </Popover.Root>
           <h3 className={SIDE_HEADING_CLASS}>Prompt</h3>
           {fieldsOf('prompt')}
           <h3 className={`${SIDE_HEADING_CLASS} border-t border-(--color-line)`}>Answer</h3>
@@ -265,6 +287,7 @@ export default function RunBreakdown({
   const guard = useUserGuard();
   const titleId = useId();
   const rowRef = useRef<HTMLButtonElement | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const countsRef = useRef<HTMLDivElement>(null);
   const orderRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
@@ -426,7 +449,7 @@ export default function RunBreakdown({
               onClick={(event) => open(card.card_id, event.currentTarget)}
               className="flex w-full items-center gap-3 py-2.75 pr-3 pl-4 text-left text-(--color-ink)"
             >
-              <span className="line-clamp-2 min-w-0 flex-1 text-base font-semibold break-words">
+              <span className="line-clamp-2 min-w-0 flex-1 text-base font-semibold">
                 {cardTitle(card)}
               </span>
               <MasteryCircle readiness={card.readiness} size="summary" change={card.change} />
@@ -444,12 +467,14 @@ export default function RunBreakdown({
         open={openCard !== undefined}
         onClose={close}
         triggerRef={rowRef}
+        panelRef={panelRef}
         ariaLabelledBy={titleId}
       >
         {openCard && (
           <CardSheetContent
             card={openCard}
             titleId={titleId}
+            panelRef={panelRef}
             onEdit={() => editCard(openCard.card_id)}
           />
         )}

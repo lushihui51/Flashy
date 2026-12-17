@@ -174,10 +174,10 @@ function DeckBoardBody({
 
   return (
     <div className="p-4">
-      <h1 className="break-words text-page leading-[1.05] font-bold tracking-[-0.02em] text-(--color-ink)">
+      <h1 className="text-page leading-[1.05] font-bold tracking-[-0.02em] text-(--color-ink)">
         <MarkedName mark={<DeckMark />} name={deck.name} />
       </h1>
-      <p className="mt-2 break-words text-body text-(--color-aside)">
+      <p className="mt-2 text-body text-(--color-aside)">
         <MarkedName mark={<PracticeMark />} name={practiceName} />
       </p>
 

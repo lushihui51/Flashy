@@ -66,7 +66,7 @@ export default function PracticeDetailsPage() {
       {/* The heading is never narrower than its mark and longest word, so the circle wraps
           beneath it once that word no longer fits beside it. */}
       <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="max-w-full flex-1 break-words text-page leading-[1.05] font-bold tracking-[-0.02em] text-(--color-ink)">
+        <h1 className="max-w-full flex-1 text-page leading-[1.05] font-bold tracking-[-0.02em] text-(--color-ink)">
           <MarkedName mark={<PracticeMark />} name={practice.name} />
         </h1>
         {practice.readiness !== null && (
@@ -120,7 +120,7 @@ export default function PracticeDetailsPage() {
               }}
               className="flex min-h-11 items-center justify-between gap-3 py-3 pr-3 pl-4"
             >
-              <span className="line-clamp-2 min-w-0 text-body leading-5 font-semibold break-words text-(--color-ink)">
+              <span className="line-clamp-2 min-w-0 text-body leading-5 font-semibold text-(--color-ink)">
                 <MarkedName mark={<DeckMark />} name={deck.deck_name} />
               </span>
               <ChevronRight aria-hidden="true" className="size-icon shrink-0 text-(--color-aside)" />

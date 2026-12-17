@@ -16,9 +16,7 @@ type DeckLineProps = {
  * ellipsis after two. */
 export default function DeckLine({ decks, className }: DeckLineProps): ReactNode {
   return (
-    <span
-      className={`line-clamp-2 text-label leading-4 break-words text-(--color-aside) ${className ?? ''}`}
-    >
+    <span className={`line-clamp-2 text-label leading-4 text-(--color-aside) ${className ?? ''}`}>
       {decks.map((deck, index) => (
         <Fragment key={deck.deck_id}>
           {index > 0 && ' · '}

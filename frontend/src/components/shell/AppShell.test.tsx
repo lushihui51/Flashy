@@ -362,7 +362,7 @@ describe("AppShell guest's dimmed screen", () => {
     expect(screen.getByText('told not dimmed')).toBeInTheDocument();
 
     await user.click(startRun());
-    expect(scrim()).toHaveClass('bg-(--color-ink)/50');
+    expect(scrim()).toBeInTheDocument();
     expect(screen.getByText('told dimmed')).toBeInTheDocument();
     expect(startRun()).toHaveFocus();
     // No sentence comes with the press: the guest's banner is the shell's one status.
@@ -392,6 +392,49 @@ describe("AppShell guest's dimmed screen", () => {
     await act(() => router.navigate(-1));
     expect(startRun()).toBeInTheDocument();
     expect(scrim()).not.toBeInTheDocument();
+  });
+
+  it('brings the dimmed screen back on Enter and on Space, which press nothing beneath it but Log in', async () => {
+    const user = userEvent.setup();
+    const router = createMemoryRouter(
+      createRoutesFromElements(
+        <Route element={<AppShell />}>
+          <Route path="/" element={<GuardedPage />} />
+        </Route>,
+      ),
+    );
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    const scrim = () => screen.queryByTestId('scrim');
+    const startRun = screen.getByRole('button', { name: 'Start run' });
+    const logIn = screen.getByRole('button', { name: 'Log in' });
+
+    for (const key of ['{Enter}', ' ']) {
+      startRun.focus();
+      await user.keyboard('{Enter}');
+      expect(scrim()).toBeInTheDocument();
+      // A press of "Start run" again would dim the screen once more.
+      await user.keyboard(key);
+      expect(scrim()).not.toBeInTheDocument();
+      expect(screen.getByText('told not dimmed')).toBeInTheDocument();
+      expect(startRun).toHaveFocus();
+    }
+    expect(openSignIn).not.toHaveBeenCalled();
+
+    for (const [i, key] of ['{Enter}', ' '].entries()) {
+      startRun.focus();
+      await user.keyboard('{Enter}');
+      expect(scrim()).toBeInTheDocument();
+      logIn.focus();
+      await user.keyboard(key);
+      expect(scrim()).not.toBeInTheDocument();
+      expect(openSignIn).toHaveBeenCalledTimes(i + 1);
+    }
   });
 
   it("dims the screen over the shell's own sheet, which one Escape or one press leaves open and a press on Log in closes", async () => {

@@ -31,6 +31,13 @@
   --container-column: 40rem;
 }
 
+/* A word wider than its whole line breaks where the line ends, in every element on every page,
+   dialog and sheet, and every other word still breaks only between words. No component repeats
+   it, but a flex item that holds a name must still be able to shrink for its word to break. */
+body {
+  overflow-wrap: break-word;
+}
+
 /* Hold an element fixed to the viewport to the column every page sits in: its side edges, or its
    left edge alone, centred on the window less the scrollbar a dialog's scroll lock has taken away,
    and reaching the window's edges where the window is narrower than the column. */
@@ -47,6 +54,18 @@
     0px,
     calc((100% - var(--removed-body-scroll-bar-size, 0px) - var(--container-column)) / 2)
   );
+}
+
+/* The one strength the app dims at: every layer that dims what lies behind it draws this, and
+   none draws ink at an opacity of its own. */
+@utility dimming {
+  background-color: color-mix(in oklab, var(--color-ink) 35%, transparent);
+}
+
+/* The one pale grey fill, the line colour at half strength: a surface drawn in it writes this
+   rather than mixing the grey again. */
+@utility pale-fill {
+  background-color: color-mix(in oklab, var(--color-line) 50%, transparent);
 }
 
 @utility tappable {

@@ -236,7 +236,7 @@ export default function PickerCombobox<T extends PickerItem>({
         {/* One element, since the portal takes a single child; it starts no stacking context,
             so the panel's z-60 stands above the scrim's z-50. */}
         <div>
-          <Scrim lit={[controlRef]} onDismiss={() => setOpen(false)} strength="fifth" />
+          <Scrim lit={[controlRef]} onDismiss={() => setOpen(false)} />
           <Popover.Content
             // The input keeps focus while the list is open, so this is no dialog of its own.
             role="presentation"
@@ -295,14 +295,14 @@ export default function PickerCombobox<T extends PickerItem>({
                     )}
                     {renderBeneath ? (
                       <span className="min-w-0 flex-1">
-                        <span className="line-clamp-2 break-words">{item.name}</span>
+                        <span className="line-clamp-2">{item.name}</span>
                         {/* Wraps rather than clips: it is what tells two decks of one name apart. */}
-                        <span className="mt-0.25 block text-label leading-tight font-normal wrap-break-word text-(--color-aside)">
+                        <span className="mt-0.25 block text-label leading-tight font-normal text-(--color-aside)">
                           {renderBeneath(item)}
                         </span>
                       </span>
                     ) : (
-                      <span className="line-clamp-2 min-w-0 flex-1 break-words">{item.name}</span>
+                      <span className="line-clamp-2 min-w-0 flex-1">{item.name}</span>
                     )}
                   </span>
                 </li>
