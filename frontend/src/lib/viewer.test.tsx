@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { renderHook } from '@testing-library/react';
 import { mockLoading, mockSignedIn, mockSignedOut } from 'src/test/mocks/clerk';
-import { GuestScrimContext, useUserGuard, useViewer } from 'src/lib/viewer';
+import { GuestScrimContext, loadHomeAfresh, useUserGuard, useViewer } from 'src/lib/viewer';
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -71,5 +71,22 @@ describe('useUserGuard', () => {
     result.current(act);
     expect(act).toHaveBeenCalledTimes(1);
     expect(dimScreen).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('loadHomeAfresh', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('loads Home in the place of the current address', () => {
+    const replace = vi.fn();
+    const assign = vi.fn();
+    vi.stubGlobal('location', { replace, assign });
+
+    loadHomeAfresh();
+
+    expect(replace).toHaveBeenCalledExactlyOnceWith('/');
+    expect(assign).not.toHaveBeenCalled();
   });
 });

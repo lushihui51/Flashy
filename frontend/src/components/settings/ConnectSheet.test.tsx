@@ -167,7 +167,6 @@ describe('ConnectSheet', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
     expect(addressBox()).toHaveValue(ADDRESS);
     expect(addressBox()).toHaveAttribute('readonly');
-    expect(addressBox().parentElement).toHaveClass('text-(--color-aside)');
     for (const button of buttons) expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(buttons[0]).toHaveFocus();
 

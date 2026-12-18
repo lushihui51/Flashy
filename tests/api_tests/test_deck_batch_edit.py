@@ -113,6 +113,18 @@ class TestFieldDefsUpdateAlone:
         renamed = next(fd for fd in response.json()["field_defs"] if fd["id"] == field_id)
         assert renamed["name"] == "Renamed"
 
+    def test_blank_rename_rejected_and_the_name_kept(self, client, existing_deck, existing_field_defs):
+        field_id = existing_field_defs[0]["id"]
+        response = client.patch(
+            f"/api/decks/{existing_deck['id']}",
+            json={"field_defs": _field_defs(update=[{"id": field_id, "name": "   "}])},
+        )
+        assert response.status_code == 422
+
+        unchanged = client.get(f"/api/decks/{existing_deck['id']}").json()
+        kept = next(fd for fd in unchanged["field_defs"] if fd["id"] == field_id)
+        assert kept["name"] == existing_field_defs[0]["name"]
+
     def test_field_type_change_rejected(self, client, existing_deck, existing_field_defs):
         """A type change is refused with the same message PATCH /fields/{id} uses — an
         entry whose type is present and differs from the field's current type raises
@@ -499,6 +511,25 @@ class TestFieldDefsReorder:
             json={"field_defs": _field_defs(order=[back_id])},
         )
         assert response.status_code == 422
+
+    @pytest.mark.parametrize(
+        "stranger", [str(uuid.uuid4()), "not-a-field"], ids=["an unknown id", "not an id"]
+    )
+    def test_order_naming_a_field_not_on_the_deck_rejected(
+        self, client, existing_deck, existing_field_defs, stranger
+    ):
+        front_id, back_id = (fd["id"] for fd in existing_field_defs)
+        response = client.patch(
+            f"/api/decks/{existing_deck['id']}",
+            json={"field_defs": _field_defs(order=[back_id, stranger, front_id])},
+        )
+        assert response.status_code == 422
+
+        unchanged = client.get(f"/api/decks/{existing_deck['id']}").json()
+        assert [fd["id"] for fd in sorted(unchanged["field_defs"], key=lambda fd: fd["position"])] == [
+            front_id,
+            back_id,
+        ]
 
 
 class TestCardsCreateAlone:

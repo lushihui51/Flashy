@@ -18,9 +18,11 @@ describe('CardFieldsForm', () => {
     );
 
     const inputs = screen.getAllByRole('textbox');
-    expect(inputs).toHaveLength(2);
-    expect(screen.getByRole('textbox', { name: '[Front]' })).toHaveValue('Hola');
-    expect(screen.getByRole('textbox', { name: '[Back]' })).toHaveValue('Hello');
+    expect(inputs).toEqual([
+      screen.getByRole('textbox', { name: '[Front]' }),
+      screen.getByRole('textbox', { name: '[Back]' }),
+    ]);
+    expect(inputs.map((input) => (input as HTMLInputElement).value)).toEqual(['Hola', 'Hello']);
   });
 
   it('calls onChange with the field key and new value as the user types', async () => {
@@ -57,7 +59,6 @@ describe('CardFieldsForm', () => {
     for (const input of screen.getAllByRole('textbox')) {
       expect(input).toHaveAttribute('readonly');
       expect(input).toBeEnabled();
-      expect(input).toHaveClass('bg-(--color-surface)', 'text-(--color-aside)');
     }
     const back = screen.getByRole('textbox', { name: '[Back]' });
     await user.click(back);

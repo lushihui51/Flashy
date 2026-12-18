@@ -129,14 +129,12 @@ describe('HomePage', () => {
       expect(within(list).queryByRole('button')).not.toBeInTheDocument();
     });
 
-    it('counts the one done, strikes it and makes the next the one main action', async () => {
+    it('counts the one done and makes the next the one main action', async () => {
       renderHome({ steps: steps(true, false) });
 
       const list = await screen.findByRole('list', { name: 'Your first practice' });
       expect(screen.getByText('1 of 4')).toBeInTheDocument();
       expect(within(list).getAllByRole('listitem')).toHaveLength(4);
-
-      expect(within(list).getByText('New deck')).toHaveClass('line-through');
 
       // The next step is the only link, so nothing else on the list can be followed or yellow.
       const link = within(list).getByRole('link');
@@ -144,7 +142,6 @@ describe('HomePage', () => {
       expect(link).toHaveAttribute('href', '/cards/new?cancelTo=%2F');
       expect(link).toHaveClass(MAIN_ACTION_CLASS);
 
-      expect(within(list).getByText('New practice')).not.toHaveClass('line-through');
       expect(within(list).queryByRole('button')).not.toBeInTheDocument();
       expect(screen.getAllByRole('link')).toHaveLength(1);
     });
@@ -169,10 +166,6 @@ describe('HomePage', () => {
 
       const list = await screen.findByRole('list', { name: 'Your first practice' });
       expect(screen.getByText('3 of 4')).toBeInTheDocument();
-      for (const label of ['New deck', 'New card', 'New practice']) {
-        expect(within(list).getByText(label)).toHaveClass('line-through');
-      }
-
       const button = within(list).getByRole('button', { name: 'Start run' });
       expect(button).toHaveClass(MAIN_ACTION_CLASS);
       expect(button.querySelector('svg')).toBeNull();

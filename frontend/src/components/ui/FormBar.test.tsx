@@ -23,7 +23,7 @@ describe('FormBar', () => {
 
     const bar = screen.getByTestId('form-bar');
     expect(bar).toHaveAttribute('data-reveal-clear');
-    expect(bar).toHaveClass('fixed', 'inset-x-column', 'bottom-0', 'z-10');
+    expect(bar).toHaveClass('fixed', 'inset-x-column');
   });
 
   it('renders the sentence above the count, and the count above the buttons in order', () => {

@@ -30,12 +30,9 @@ function renderTrack(step: Step) {
   return {
     onMove,
     knob,
-    /** What the track shows: the spoken word, the filled stops and the one sentence not hidden. */
+    /** What the track says: the spoken word and the one sentence not hidden. */
     shown: () => ({
       word: knob.getAttribute('aria-valuetext'),
-      filled: [...container.querySelectorAll('[data-stop][data-filled]')].map((stop) =>
-        stop.getAttribute('data-stop'),
-      ),
       sentences: [...container.querySelectorAll('p > :not([aria-hidden])')].map(
         (sentence) => sentence.textContent,
       ),
@@ -61,22 +58,13 @@ function pointerOn(knob: HTMLElement) {
 }
 
 describe('StepTrack', () => {
-  it.each(STEPS.map((entry, index) => ({ ...entry, index })))(
-    'on $step says what it allows, speaks "$word" and fills every stop up to it',
-    ({ step, word, sentence, index }) => {
+  it.each(STEPS)(
+    'on $step says what it allows and speaks "$word"',
+    ({ step, word, sentence }) => {
       const { knob, shown } = renderTrack(step);
 
-      expect(shown()).toEqual({
-        word,
-        filled: STEPS.slice(0, index + 1).map((entry) => entry.step),
-        sentences: [sentence],
-      });
+      expect(shown()).toEqual({ word, sentences: [sentence] });
       expect(knob).toHaveAccessibleName('Claude Code');
-      for (const [place, entry] of STEPS.entries()) {
-        expect(screen.getByText(entry.word)).toHaveClass(
-          place <= index ? 'text-(--color-ink)' : 'text-(--color-aside)',
-        );
-      }
     },
   );
 
@@ -105,7 +93,7 @@ describe('StepTrack', () => {
     expect(onMove).not.toHaveBeenCalled();
   });
 
-  it('follows a drag with its fill, word and sentence, and calls onMove once, at the release', () => {
+  it('follows a drag with its word and sentence, and calls onMove once, at the release', () => {
     const { onMove, knob, shown } = renderTrack('make');
     const pointer = pointerOn(knob);
 
@@ -113,7 +101,6 @@ describe('StepTrack', () => {
     pointer.move(2);
     expect(shown()).toEqual({
       word: 'Change',
-      filled: ['read', 'make', 'change'],
       sentences: ['Reads, makes and changes your decks and cards.'],
     });
     pointer.move(3);

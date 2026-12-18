@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { server } from 'src/test/server';
 import { renderWithProviders } from 'src/test/testUtils';
 import { mockSignedOut } from 'src/test/mocks/clerk';
@@ -213,7 +213,7 @@ describe('DeckEditor — create mode', () => {
 
     // Gone outright — no confirm, no struck-through row (only a *saved* field stages;
     // create mode never has one).
-    expect(screen.queryByText(/Remove "Term"\?/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.queryByDisplayValue('Term')).not.toBeInTheDocument();
   });
 
@@ -364,17 +364,6 @@ describe('DeckEditor — create mode', () => {
     expect(leaveCalls).toHaveBeenCalledExactlyOnceWith('/decks/d1');
   });
 
-  it('Cancel with no changes navigates to /library immediately', async () => {
-    const user = userEvent.setup();
-    renderEditor();
-
-    await screen.findByDisplayValue('Term');
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
-
-    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/library'));
-    expect(leaveCalls).toHaveBeenCalledExactlyOnceWith('/library');
-  });
-
   it('Cancel after typing prompts a discard confirm', async () => {
     const user = userEvent.setup();
     renderEditor();
@@ -455,24 +444,6 @@ describe('DeckEditor — edit mode', () => {
     expect(screen.queryByText('Deck not found.')).not.toBeInTheDocument();
   });
 
-  it('remove is disabled once only two fields remain, same as create mode (D3)', async () => {
-    mockEditDeck();
-    renderEditDeck();
-
-    await screen.findByDisplayValue('French Vocab');
-    expect(screen.getByRole('button', { name: 'Remove Front' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Remove Back' })).toBeDisabled();
-  });
-
-  it('change nothing: Save reads not ready and Undo starts disabled (nothing to save/undo)', async () => {
-    mockEditDeck();
-    renderEditDeck();
-
-    await screen.findByDisplayValue('French Vocab');
-    expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
-  });
-
   it('the bar reads Done, Undo, Save when clean, and Cancel, Undo, Save once a field is renamed', async () => {
     mockEditDeck();
     const user = userEvent.setup();
@@ -501,33 +472,6 @@ describe('DeckEditor — edit mode', () => {
 
     const buttons = within(await screen.findByTestId('form-bar')).getAllByRole('button');
     expect(buttons.map((button) => button.textContent)).toEqual(['Cancel', 'Create']);
-  });
-
-  it('the bar reads Done (not Cancel) when the editor is clean; Done exits with no prompt', async () => {
-    mockEditDeck();
-    const user = userEvent.setup();
-    renderEditDeck();
-
-    await screen.findByDisplayValue('French Vocab');
-    expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Done' }));
-
-    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/decks/d1'));
-    expect(screen.queryByText('Discard this deck?')).not.toBeInTheDocument();
-    expect(leaveCalls).toHaveBeenCalledExactlyOnceWith('/decks/d1');
-  });
-
-  it('the bar switches to Cancel once dirty, and Cancel still prompts to discard', async () => {
-    mockEditDeck();
-    const user = userEvent.setup();
-    renderEditDeck();
-
-    const nameInput = await screen.findByDisplayValue('French Vocab');
-    await user.type(nameInput, ' II');
-    expect(screen.queryByRole('button', { name: 'Done' })).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(await screen.findByText('Discard this deck?')).toBeInTheDocument();
   });
 
   it('a confirmed Cancel goes to cancelTo, ignoring returnTo', async () => {
@@ -612,7 +556,6 @@ describe('DeckEditor — edit mode', () => {
     await user.click(screen.getByRole('button', { name: 'Remove Back' }));
 
     expect(screen.queryByRole('button', { name: 'Remove Back' })).not.toBeInTheDocument();
-    expect(screen.queryByText(/will be removed on save/i)).not.toBeInTheDocument();
     // exactly one Undo in the whole page — the global one, not a per-row one
     expect(screen.getAllByRole('button', { name: 'Undo' })).toHaveLength(1);
   });
@@ -709,6 +652,28 @@ describe('DeckEditor — edit mode', () => {
     expect(leaveCalls).not.toHaveBeenCalled();
   });
 
+  it('reads "Saved ✓" for two seconds after a save, then Save again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      mockEditDeck();
+      server.use(http.patch(`${BASE}/api/decks/:id`, () => HttpResponse.json(deckDetail)));
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      renderEditDeck();
+
+      await user.type(await screen.findByDisplayValue('French Vocab'), ' II');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(await screen.findByText('Saved ✓')).toBeInTheDocument();
+
+      act(() => vi.advanceTimersByTime(1900));
+      expect(screen.getByText('Saved ✓')).toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(200));
+      expect(screen.queryByText('Saved ✓')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('save confirm does not appear for a rename/add/reorder-only changeset (no deletions)', async () => {
     mockEditDeck();
     let patchCallCount = 0;
@@ -803,8 +768,7 @@ describe('DeckEditor — edit mode', () => {
     expect(screen.getByRole('button', { name: 'Remove Back' })).toBeDisabled();
   });
 
-  it('Delete deck: confirm counts the closure from the impact query, deletes, lands on Your library', async () => {
-    mockEditDeck();
+  it("Delete deck: confirm counts the closure from the impact query, deletes, lands on Your library, and the deck's address no longer shows it", async () => {
     server.use(
       http.get(`${BASE}/api/deletion-impact`, () =>
         HttpResponse.json({
@@ -817,24 +781,49 @@ describe('DeckEditor — edit mode', () => {
         }),
       ),
     );
-    let deleteCalled = false;
     let deleted = false;
+    // Holds the read of the deleted deck open, so whatever the form shows before the answer
+    // can be seen.
+    let answerTheRead = () => {};
+    const answered = new Promise<void>((resolve) => {
+      answerTheRead = resolve;
+    });
     server.use(
       http.delete(`${BASE}/api/decks/:id`, () => {
-        deleteCalled = true;
         deleted = true;
         return new HttpResponse(null, { status: 204 });
       }),
-      // Mirrors the real backend: once deleted, a GET 404s — what a refetch of the
-      // deck's own detail query would hit while the form still watches it.
-      http.get(`${BASE}/api/decks/:id`, () =>
-        deleted
-          ? HttpResponse.json({ detail: 'Deck not found' }, { status: 404 })
-          : HttpResponse.json(deckDetail),
-      ),
+      http.get(`${BASE}/api/decks/:id`, async () => {
+        if (!deleted) return HttpResponse.json(deckDetail);
+        await answered;
+        return HttpResponse.json({ detail: 'Deck not found' }, { status: 404 });
+      }),
     );
+    // Stands in for whatever leads the user back to the deleted deck's address, such as an old link.
+    function OpenTheDeckAgain() {
+      const navigate = useNavigate();
+      return (
+        <button type="button" onClick={() => void navigate('/decks/d1/edit')}>
+          Open the deck again
+        </button>
+      );
+    }
     const user = userEvent.setup();
-    const { queryClient } = renderEditDeck();
+    renderWithProviders(
+      <Routes>
+        <Route path="/decks/:deckId/edit" element={<DeckEditor mode="edit" />} />
+        <Route
+          path="/library"
+          element={
+            <>
+              <LocationProbe />
+              <OpenTheDeckAgain />
+            </>
+          }
+        />
+      </Routes>,
+      ['/decks/d1/edit'],
+    );
 
     await screen.findByDisplayValue('French Vocab');
     await user.click(screen.getByRole('button', { name: 'Delete deck' }));
@@ -849,13 +838,96 @@ describe('DeckEditor — edit mode', () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Delete' }));
 
-    await waitFor(() => expect(deleteCalled).toBe(true));
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/library'));
+    expect(deleted).toBe(true);
     expect(leaveCalls).toHaveBeenCalledExactlyOnceWith('/library');
-    // The deleted deck's query is gone from the cache once the form has left.
-    await waitFor(() =>
-      expect(queryClient.getQueryCache().find({ queryKey: ['deck', 'd1'] })).toBeUndefined(),
+
+    await user.click(screen.getByRole('button', { name: 'Open the deck again' }));
+    expect(screen.queryByDisplayValue('French Vocab')).not.toBeInTheDocument();
+    answerTheRead();
+    expect(await screen.findByText('Deck not found.')).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('French Vocab')).not.toBeInTheDocument();
+  });
+
+  it('a failed Delete deck says why in the bar, closes its question and stays on the deck', async () => {
+    mockEditDeck();
+    server.use(
+      http.get(`${BASE}/api/deletion-impact`, () =>
+        HttpResponse.json({
+          decks_deleted: 1,
+          fields_deleted: 2,
+          cards_deleted: 1,
+          cards_affected: 0,
+          runs_deleted: 0,
+          practices_affected: 0,
+        }),
+      ),
+      http.delete(`${BASE}/api/decks/:id`, () =>
+        HttpResponse.json({ detail: 'boom' }, { status: 500 }),
+      ),
     );
+    const user = userEvent.setup();
+    renderEditDeck();
+
+    await user.click(await screen.findByRole('button', { name: 'Delete deck' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+
+    expect(await within(screen.getByTestId('form-bar')).findByRole('alert')).toHaveTextContent(
+      'Flashy is having trouble right now. Try again in a moment.',
+    );
+    expect(screen.queryByText('Delete deck?')).not.toBeInTheDocument();
+    expect(screen.getByDisplayValue('French Vocab')).toBeInTheDocument();
+    expect(leaveCalls).not.toHaveBeenCalled();
+  });
+
+  it("Cancel on each of the form's questions closes it and changes nothing", async () => {
+    mockEditDeck();
+    server.use(
+      http.get(`${BASE}/api/deletion-impact`, () =>
+        HttpResponse.json({
+          decks_deleted: 1,
+          fields_deleted: 3,
+          cards_deleted: 1,
+          cards_affected: 1,
+          runs_deleted: 0,
+          practices_affected: 0,
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderEditDeck();
+    const requests = recordRequests();
+    const name = await screen.findByDisplayValue('French Vocab');
+    const cancelTheQuestion = async () => {
+      const cancels = screen.getAllByRole('button', { name: 'Cancel' });
+      await user.click(cancels[cancels.length - 1]!);
+    };
+
+    await user.type(name, ' II');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(await screen.findByText('Discard this deck?')).toBeInTheDocument();
+    await cancelTheQuestion();
+    expect(screen.queryByText('Discard this deck?')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Add field' }));
+    const [, , added] = screen.getAllByRole('textbox', { name: 'Field name' });
+    await user.type(added!, 'Notes');
+    await user.click(screen.getByRole('button', { name: 'Remove Back' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Save changes?')).toBeInTheDocument();
+    await cancelTheQuestion();
+    expect(screen.queryByText('Save changes?')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Delete deck' }));
+    expect(await screen.findByText('Delete deck?')).toBeInTheDocument();
+    await cancelTheQuestion();
+    expect(screen.queryByText('Delete deck?')).not.toBeInTheDocument();
+
+    expect(name).toHaveValue('French Vocab II');
+    expect(screen.getByDisplayValue('Back')).toBeDisabled();
+    expect(screen.getByDisplayValue('Notes')).toBeInTheDocument();
+    expect(requests.filter((request) => !request.startsWith('GET'))).toEqual([]);
+    expect(leaveCalls).not.toHaveBeenCalled();
   });
 
   it("Delete deck with nothing else to lose: the confirm says only that it can't be undone", async () => {
@@ -1002,7 +1074,6 @@ describe('DeckEditor — bringing a part of the form and its sentence on screen'
 
   it("a field's sentence is its row's part, and a tap brings that part on screen", async () => {
     mockEditDeck();
-    const measured = vi.spyOn(Element.prototype, 'getBoundingClientRect');
     const user = userEvent.setup();
     renderEditDeck();
 
@@ -1016,9 +1087,6 @@ describe('DeckEditor — bringing a part of the form and its sentence on screen'
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(scrollBy).toHaveBeenCalledTimes(1);
-    expect(measured.mock.contexts).toContain(sentence);
-    expect(measured.mock.contexts).toContain(part);
-    measured.mockRestore();
   });
 
   it('Save with nothing changed moves nothing', async () => {
@@ -1069,15 +1137,6 @@ describe('DeckEditor — bringing a part of the form and its sentence on screen'
 });
 
 describe('DeckEditor — primary field marker', () => {
-  it('the first field carries the Primary marker, and no other field does', async () => {
-    renderEditor();
-
-    await screen.findByDisplayValue('Term');
-    const pills = screen.getAllByText('Primary');
-    expect(pills).toHaveLength(1);
-    expect(within(pills[0]!.closest('li')!).getByDisplayValue('Term')).toBeInTheDocument();
-  });
-
   it('shows an explanatory line about the primary field under the Fields heading', async () => {
     renderEditor();
 

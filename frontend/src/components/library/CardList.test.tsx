@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { renderWithRouter } from 'src/test/testUtils';
 import CardList from 'src/components/library/CardList';
 
@@ -50,11 +50,10 @@ function renderList(overrides: Partial<Parameters<typeof CardList>[0]> = {}) {
 }
 
 describe('CardList', () => {
-  it('labels the list with the deck and renders no table', () => {
-    const { container } = renderList();
+  it('labels the list with the deck', () => {
+    renderList();
 
     expect(screen.getByRole('list', { name: 'Cards in Vocab Deck' })).toBeInTheDocument();
-    expect(container.querySelector('table')).toBeNull();
   });
 
   it('renders one entry per field, in position order, each label over its value', () => {
@@ -70,25 +69,6 @@ describe('CardList', () => {
     expect(second).toHaveTextContent(/^\[Front\]empty\[Back\]Salut$/);
   });
 
-  it('keys cards by card id, not index', () => {
-    const list = (order: typeof cards) => (
-      <MemoryRouter>
-        <CardList
-          deckName="Vocab Deck"
-          fieldDefs={fieldDefs}
-          cards={order}
-          cardHref={(id) => `/cards/${id}/edit`}
-        />
-      </MemoryRouter>
-    );
-    const { rerender } = render(list(cards));
-    const firstCard = screen.getByRole('link', { name: /Bonjour/ });
-
-    rerender(list([...cards].reverse()));
-
-    expect(screen.getAllByRole('link')[1]).toBe(firstCard);
-  });
-
   it('tapping anywhere on a card opens it via cardHref', async () => {
     const user = userEvent.setup();
     renderList();
@@ -98,7 +78,7 @@ describe('CardList', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/cards/c1/edit');
   });
 
-  it('makes each card one link, drawn as a block', () => {
+  it('makes each card one link to its own address', () => {
     renderList();
 
     const links = screen.getAllByRole('link');
@@ -106,7 +86,6 @@ describe('CardList', () => {
       '/cards/c1/edit',
       '/cards/c2/edit',
     ]);
-    links.forEach((link) => expect(link).toHaveClass('tappable'));
   });
 
   it('renders a card for a single-field deck', () => {

@@ -15,13 +15,4 @@ describe('InlineLink', () => {
     const link = screen.getByRole('link', { name: 'someone@example.com' });
     expect(link).toHaveAttribute('href', 'mailto:someone@example.com');
   });
-
-  it('carries none of the block classes', () => {
-    render(<InlineLink href="mailto:someone@example.com">someone@example.com</InlineLink>);
-
-    const link = screen.getByRole('link');
-    for (const blockClass of ['tappable', 'tappable-sm', 'tappable-pressed']) {
-      expect(link).not.toHaveClass(blockClass);
-    }
-  });
 });

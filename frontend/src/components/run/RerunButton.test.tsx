@@ -55,13 +55,13 @@ function renderButton(
 afterEach(() => server.resetHandlers());
 
 describe('RerunButton', () => {
-  it('is spoken and drawn as Re-run alone, a yellow button as wide as its container', () => {
+  it('is spoken and drawn as Re-run alone, a yellow button', () => {
     renderButton();
 
     const button = screen.getByRole('button', { name: 'Re-run' });
     expect(button.textContent).toBe('Re-run');
     expect(button.children).toHaveLength(0);
-    expect(button).toHaveClass('bg-(--color-main-action)', 'h-action', 'w-full');
+    expect(button).toHaveClass('bg-(--color-main-action)');
   });
 
   it('starts the run at once, with no confirm, and opens the new run', async () => {

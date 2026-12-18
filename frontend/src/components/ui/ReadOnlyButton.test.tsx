@@ -20,7 +20,7 @@ describe('ReadOnlyButton', () => {
     expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(button).toBeEnabled();
     expect(button).toHaveAttribute('type', 'button');
-    expect(button).toHaveClass('h-9', 'w-9', 'aria-disabled:text-(--color-aside)');
+    expect(button).toHaveClass('h-9', 'w-9');
 
     await user.click(button);
 

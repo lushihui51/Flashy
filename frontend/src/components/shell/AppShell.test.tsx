@@ -188,8 +188,8 @@ describe('AppShell header height', () => {
 
   it('writes the header height to --app-header-height, follows it, and stops on unmount', () => {
     let headerHeight = 114;
+    // Calls back for the header until it is no longer observed, as a browser's observer does.
     let headerResized: () => void = () => {};
-    const disconnect = vi.fn();
     vi.stubGlobal(
       'ResizeObserver',
       class {
@@ -200,8 +200,12 @@ describe('AppShell header height', () => {
         observe(target: Element) {
           if (target.tagName === 'HEADER') headerResized = this.callback;
         }
-        unobserve() {}
-        disconnect = disconnect;
+        unobserve(target: Element) {
+          if (target.tagName === 'HEADER') headerResized = () => {};
+        }
+        disconnect() {
+          headerResized = () => {};
+        }
       },
     );
     const realRect = HTMLElement.prototype.getBoundingClientRect;
@@ -223,7 +227,9 @@ describe('AppShell header height', () => {
     expect(readVariable()).toBe('172px');
 
     unmount();
-    expect(disconnect).toHaveBeenCalled();
+    headerHeight = 230;
+    act(() => headerResized());
+    expect(readVariable()).toBe('172px');
   });
 });
 
@@ -461,11 +467,11 @@ describe("AppShell guest's dimmed screen", () => {
       </QueryClientProvider>,
     );
     const sheet = () => screen.queryByRole('dialog', { name: 'New' });
-    // The sheet's own overlay is a scrim too, and only the dimmed screen's stands above it.
-    const guestScrim = () =>
-      screen.queryAllByTestId('scrim').find((scrim) => scrim.classList.contains('z-50'));
     const logIn = screen.getByRole('button', { name: 'Log in' });
     await user.click(screen.getByRole('button', { name: 'New' }));
+    // The sheet's own overlay is a scrim too; the dimmed screen's is any other.
+    const sheetScrim = screen.getByTestId('scrim');
+    const guestScrim = () => screen.queryAllByTestId('scrim').find((scrim) => scrim !== sheetScrim);
 
     act(() => dimScreen());
     expect(guestScrim()).toBeDefined();

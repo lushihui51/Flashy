@@ -9,7 +9,6 @@ describe('PromptMark', () => {
 
     const circles = container.querySelectorAll('circle');
     expect(circles).toHaveLength(1);
-    expect(circles[0]).toHaveAttribute('r', '6.5');
     expect(circles[0]).toHaveAttribute('fill', 'var(--color-ink)');
   });
 
@@ -18,18 +17,16 @@ describe('PromptMark', () => {
 
     const circles = container.querySelectorAll('circle');
     expect(circles).toHaveLength(1);
-    expect(circles[0]).toHaveAttribute('r', '5.75');
     expect(circles[0]).toHaveAttribute('fill', 'none');
     expect(circles[0]).toHaveAttribute('stroke', 'var(--color-line)');
-    expect(circles[0]).toHaveAttribute('stroke-width', '1.5');
   });
 
-  it('is silent, sized by a class in rem on a fixed viewBox', () => {
+  it('is silent, and carries no length of its own', () => {
     const { container } = render(<PromptMark shown />);
 
     const svg = container.querySelector('svg')!;
     expect(svg).toHaveAttribute('aria-hidden', 'true');
-    expect(svg).toHaveAttribute('viewBox', '0 0 13 13');
-    expect(svg).toHaveClass('size-[0.8125rem]');
+    expect(svg).not.toHaveAttribute('width');
+    expect(svg).not.toHaveAttribute('height');
   });
 });

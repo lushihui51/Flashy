@@ -271,6 +271,19 @@ class TestDeckCreateAtomic:
         assert response.status_code == 422
         assert "duplicate" in response.json()["detail"].lower()
 
+    def test_blank_field_name_rejected_and_no_deck_made(self, client):
+        response = client.post(
+            "/api/decks",
+            json=self._payload(
+                field_defs=[
+                    {"name": "Front", "type": "text"},
+                    {"name": "   ", "type": "text"},
+                ],
+            ),
+        )
+        assert response.status_code == 422
+        assert self._payload()["name"] not in {deck["name"] for deck in client.get("/api/decks").json()}
+
     def test_name_another_of_the_users_decks_has_is_refused_and_rolled_back(self, client):
         """The one create failure that comes from the database rather than from the
         validation above: the per-user deck name constraint. It raises at the staged

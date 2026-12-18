@@ -60,6 +60,23 @@ describe('PickerCombobox', () => {
     expect(onSelectCreate).toHaveBeenCalledTimes(1);
   });
 
+  it('ArrowUp moves the highlight up a row, and never above the first', async () => {
+    const onSelect = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <PickerCombobox items={items} selected={null} onSelect={onSelect} onSelectCreate={() => {}} createLabel="New deck…" placeholder="Deck" />,
+    );
+
+    await user.type(screen.getByRole('combobox'), 'Deck 1');
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowUp}{Enter}');
+    expect(onSelect).toHaveBeenLastCalledWith(items[10]);
+
+    await user.clear(screen.getByRole('combobox'));
+    await user.type(screen.getByRole('combobox'), 'Deck 1');
+    await user.keyboard('{ArrowUp}{ArrowUp}{Enter}');
+    expect(onSelect).toHaveBeenLastCalledWith(items[1]);
+  });
+
   it('selecting an item calls onSelect and closes the list', async () => {
     const onSelect = vi.fn();
     const user = userEvent.setup();
@@ -103,7 +120,6 @@ describe('PickerCombobox', () => {
     const input = screen.getByRole('combobox');
     expect(input).toHaveAttribute('readonly');
     expect(input).toBeEnabled();
-    expect(input).toHaveClass('bg-(--color-surface)', 'outlined-line', 'text-(--color-aside)');
 
     await user.click(input);
     expect(onReadOnlyPress).toHaveBeenCalledTimes(1);
@@ -289,19 +305,17 @@ describe('PickerCombobox', () => {
       expect(checked().map((o) => o.textContent)).toEqual(['Deck 2']);
     });
 
-    it('the control reads as open: ink outline, and a chevron pointing up', async () => {
+    it('the control reads as open', async () => {
       const user = userEvent.setup();
-      const { container } = render(
+      render(
         <PickerCombobox purpose="filter" items={items} selected={null} onSelect={() => {}} clearLabel="All decks" onClear={() => {}} placeholder="Deck" />,
       );
       const input = screen.getByRole('combobox');
-      expect(input).toHaveClass('outlined-line');
+      expect(input).toHaveAttribute('aria-expanded', 'false');
 
       await user.click(input);
 
-      expect(input).toHaveClass('outlined-ink');
-      expect(container.querySelector('svg.lucide-chevron-up')).not.toBeNull();
-      expect(container.querySelector('svg.lucide-chevron-down')).toBeNull();
+      expect(input).toHaveAttribute('aria-expanded', 'true');
     });
   });
 

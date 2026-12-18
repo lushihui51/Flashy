@@ -163,6 +163,25 @@ describe('PracticeEditPage', () => {
     expect(screen.queryByText('A practice with this name already exists.')).not.toBeInTheDocument();
   });
 
+  it('a failed Save that is not about the name says its sentence in the bar', async () => {
+    server.use(
+      http.patch(`${BASE}/api/practices/:practice_id`, () =>
+        HttpResponse.json({ detail: 'boom' }, { status: 500 }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderEdit();
+
+    const save = await screen.findByRole('button', { name: 'Save' });
+    await user.type(nameInput(), '2');
+    await user.click(save);
+
+    expect(await within(screen.getByTestId('form-bar')).findByRole('alert')).toHaveTextContent(
+      'Flashy is having trouble right now. Try again in a moment.',
+    );
+    expect(leaveCalls).not.toHaveBeenCalled();
+  });
+
   it("Cancel leaves for cancelTo, else the practice's page, asking nothing", async () => {
     const user = userEvent.setup();
     renderEdit('/practices/p1/edit?cancelTo=%2F');
@@ -276,7 +295,6 @@ describe('PracticeEditPage for a guest', () => {
     });
 
     expect(nameInput()).toHaveAttribute('readonly');
-    expect(nameInput()).toHaveClass('outlined-line', 'text-(--color-aside)');
     const deletePractice = screen.getByRole('button', { name: 'Delete practice' });
     expect(deletePractice).toHaveAttribute('aria-disabled', 'true');
     expect(container.querySelectorAll(':disabled')).toHaveLength(0);

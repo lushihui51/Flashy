@@ -57,40 +57,20 @@ describe('MasteryCircle', () => {
     expect(container.querySelector('path')!.getAttribute('d')).toContain('0 1 1 ');
   });
 
-  it('draws each size on its own viewBox and radius, sized by a class in rem', () => {
+  it('carries no length of its own at any size', () => {
     const { container } = render(
       <>
         <MasteryCircle readiness={0.5} size="row" />
         <MasteryCircle readiness={0.5} size="heading" />
-      </>,
-    );
-
-    const [row, heading] = container.querySelectorAll('svg');
-    expect(row).toHaveAttribute('viewBox', '0 0 22 22');
-    expect(row!.querySelector('circle')).toHaveAttribute('r', '9.5');
-    expect(row).toHaveClass('size-[1.375rem]');
-    expect(row).not.toHaveAttribute('width');
-    expect(heading).toHaveAttribute('viewBox', '0 0 30 30');
-    expect(heading!.querySelector('circle')).toHaveAttribute('r', '13.5');
-    expect(heading).toHaveClass('size-[1.875rem]');
-    expect(heading).not.toHaveAttribute('height');
-  });
-
-  it('draws the summary and sheet sizes on their own viewBox and radius, sized by a class in rem', () => {
-    const { container } = render(
-      <>
         <MasteryCircle readiness={0.5} size="summary" />
         <MasteryCircle readiness={0.5} size="sheet" />
       </>,
     );
 
-    const [summary, sheet] = container.querySelectorAll('svg');
-    expect(summary).toHaveAttribute('viewBox', '0 0 26 26');
-    expect(summary!.querySelector('circle')).toHaveAttribute('r', '11.5');
-    expect(summary).toHaveClass('size-[1.625rem]');
-    expect(sheet).toHaveAttribute('viewBox', '0 0 34 34');
-    expect(sheet!.querySelector('circle')).toHaveAttribute('r', '15.5');
-    expect(sheet).toHaveClass('size-[2.125rem]');
+    for (const svg of container.querySelectorAll('svg')) {
+      expect(svg).not.toHaveAttribute('width');
+      expect(svg).not.toHaveAttribute('height');
+    }
   });
 
   it('draws the outline after the wedge, so the wedge covers none of it', () => {

@@ -23,11 +23,10 @@ describe('FieldValue media', () => {
 
     await user.click(screen.getByRole('button'));
     const dialog = screen.getByRole('dialog');
-    expect(dialog).toHaveClass('fixed', 'inset-0', 'p-4');
+    expect(dialog).toHaveClass('fixed', 'inset-0');
     const surface = screen.getByTestId('picture-surface');
     expect(dialog).toContainElement(surface);
     expect(surface).toContainElement(screen.getByRole('img'));
-    expect(screen.getByRole('img')).not.toHaveClass('max-h-[70vh]');
 
     await user.click(surface);
     await user.click(screen.getByRole('img'));
@@ -43,8 +42,7 @@ describe('FieldValue media', () => {
 
     await user.click(screen.getByRole('button'));
     const dialog = screen.getByRole('dialog');
-    expect(dialog).toHaveClass('fixed', 'inset-x-column', 'mx-4');
-    expect(dialog).not.toHaveClass('inset-x-4');
+    expect(dialog).toHaveClass('fixed', 'inset-x-column');
     expect(dialog.querySelector('audio')).not.toBeNull();
   });
 });

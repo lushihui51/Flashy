@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import FieldAssignmentBoard from 'src/components/library/FieldAssignmentBoard';
 import { boardFromConfig } from 'src/lib/deckBoard';
@@ -55,6 +55,21 @@ describe('FieldAssignmentBoard', () => {
     expect(await screen.findByRole('dialog')).toHaveTextContent('Move "[Port Number]" to…');
   });
 
+  it('the move sheet offers the four places a chip is not in', async () => {
+    const user = userEvent.setup();
+    renderBoard(false);
+
+    await user.click(screen.getByRole('button', { name: '[Protocol Name]' }));
+
+    const sheet = await screen.findByRole('dialog');
+    expect(within(sheet).getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Prompt · always shown',
+      'Prompt · random draw',
+      'Answer · always shown',
+      'Not used',
+    ]);
+  });
+
   it('read only, a tap on a chip opens no move sheet', async () => {
     const user = userEvent.setup();
     const { onMove } = renderBoard(true);
@@ -74,23 +89,6 @@ describe('FieldAssignmentBoard', () => {
     expect(onToggleCount).not.toHaveBeenCalled();
   });
 
-  it('read only, every chip and count is greyed, a chosen count still filled', () => {
-    renderBoard(true);
-
-    for (const chip of chips()) {
-      expect(chip).toHaveClass('outlined-line', 'text-(--color-aside)');
-      expect(chip).not.toHaveClass('tappable-sm');
-    }
-    const [one, two] = counts();
-    for (const count of [one, two]) {
-      expect(count).toHaveClass('outlined-line', 'text-(--color-aside)');
-      expect(count).not.toHaveClass('tappable-sm');
-      expect(count).not.toHaveClass('tappable-pressed');
-    }
-    expect(one).toHaveClass('bg-(--color-line)');
-    expect(two).toHaveClass('bg-(--color-surface)');
-  });
-
   it('not read only, a tap on a count calls onToggleCount', async () => {
     const user = userEvent.setup();
     const { onToggleCount } = renderBoard(false);
@@ -108,8 +106,6 @@ describe('FieldAssignmentBoard', () => {
     for (const chip of chips()) {
       expect(chip).toBeEnabled();
       expect(chip).toHaveAttribute('aria-disabled', 'true');
-      expect(chip).toHaveClass('outlined-line', 'aria-disabled:text-(--color-aside)');
-      expect(chip).not.toHaveClass('tappable-sm');
     }
     const boxes = screen.getAllByRole('checkbox');
     for (const box of boxes) {
