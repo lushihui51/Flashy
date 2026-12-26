@@ -57,7 +57,7 @@ describe('MasteryCircle', () => {
     expect(container.querySelector('path')!.getAttribute('d')).toContain('0 1 1 ');
   });
 
-  it('carries no length of its own at any size', () => {
+  it('is sized by a class in rem at every size', () => {
     const { container } = render(
       <>
         <MasteryCircle readiness={0.5} size="row" />
@@ -70,6 +70,7 @@ describe('MasteryCircle', () => {
     for (const svg of container.querySelectorAll('svg')) {
       expect(svg).not.toHaveAttribute('width');
       expect(svg).not.toHaveAttribute('height');
+      expect(svg).toHaveAttribute('class', expect.stringMatching(/\bsize-\[[\d.]+rem\]/));
     }
   });
 

@@ -17,7 +17,7 @@ function renderMedia(type: 'image' | 'audio') {
 // jsdom does no layout, so these read where each dialog is placed from its classes; the
 // browser check measures it.
 describe('FieldValue media', () => {
-  it("a picture's dialog covers the window and closes on a press outside its surface", async () => {
+  it('a picture opens as large as the window allows and closes on a press outside its surface', async () => {
     const user = userEvent.setup();
     renderMedia('image');
 
@@ -26,10 +26,13 @@ describe('FieldValue media', () => {
     expect(dialog).toHaveClass('fixed', 'inset-0');
     const surface = screen.getByTestId('picture-surface');
     expect(dialog).toContainElement(surface);
-    expect(surface).toContainElement(screen.getByRole('img'));
+    const picture = screen.getByRole('img');
+    expect(surface).toContainElement(picture);
+    expect(picture).toHaveClass('w-full', 'flex-1', 'object-contain');
+    expect(picture.className).not.toMatch(/max-[hw]-/);
 
     await user.click(surface);
-    await user.click(screen.getByRole('img'));
+    await user.click(picture);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
 
     await user.click(dialog);

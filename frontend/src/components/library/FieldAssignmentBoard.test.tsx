@@ -89,6 +89,14 @@ describe('FieldAssignmentBoard', () => {
     expect(onToggleCount).not.toHaveBeenCalled();
   });
 
+  it('read only, every chip and count is greyed', () => {
+    renderBoard(true);
+
+    for (const control of [...chips(), ...counts()]) {
+      expect(control).toHaveClass('text-(--color-aside)');
+    }
+  });
+
   it('not read only, a tap on a count calls onToggleCount', async () => {
     const user = userEvent.setup();
     const { onToggleCount } = renderBoard(false);
@@ -98,7 +106,7 @@ describe('FieldAssignmentBoard', () => {
     expect(onToggleCount).toHaveBeenCalledWith('answer_pool', 2);
   });
 
-  it('read only with onReadOnlyPress, a chip is aria-disabled, opens no sheet and calls it', async () => {
+  it('read only with onReadOnlyPress, a chip is aria-disabled and greyed, opens no sheet and calls it', async () => {
     const onReadOnlyPress = vi.fn();
     const user = userEvent.setup();
     const { onMove, onToggleCount } = renderBoard(true, onReadOnlyPress);
@@ -106,12 +114,14 @@ describe('FieldAssignmentBoard', () => {
     for (const chip of chips()) {
       expect(chip).toBeEnabled();
       expect(chip).toHaveAttribute('aria-disabled', 'true');
+      expect(chip).toHaveClass('aria-disabled:text-(--color-aside)');
     }
     const boxes = screen.getAllByRole('checkbox');
     for (const box of boxes) {
       expect(box).toBeEnabled();
       expect(box).toHaveAttribute('aria-disabled', 'true');
     }
+    for (const count of counts()) expect(count).toHaveClass('text-(--color-aside)');
 
     await user.click(screen.getByRole('button', { name: '[Port Number]' }));
     expect(onReadOnlyPress).toHaveBeenCalledTimes(1);

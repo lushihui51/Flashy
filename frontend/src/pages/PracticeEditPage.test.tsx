@@ -280,7 +280,7 @@ describe('PracticeEditPage', () => {
 describe('PracticeEditPage for a guest', () => {
   beforeEach(() => mockSignedOut());
 
-  it("a guest's Edit practice is read only, with Done alone, and Delete practice dims the screen", async () => {
+  it("a guest's Edit practice is greyed and read only, with Done alone, and Delete practice dims the screen", async () => {
     const dimScreen = vi.fn();
     const requests: string[] = [];
     const record = ({ request }: { request: Request }) => {
@@ -295,6 +295,7 @@ describe('PracticeEditPage for a guest', () => {
     });
 
     expect(nameInput()).toHaveAttribute('readonly');
+    expect(nameInput()).toHaveClass('text-(--color-aside)');
     const deletePractice = screen.getByRole('button', { name: 'Delete practice' });
     expect(deletePractice).toHaveAttribute('aria-disabled', 'true');
     expect(container.querySelectorAll(':disabled')).toHaveLength(0);

@@ -43,11 +43,13 @@ describe('KeyButton', () => {
     expect(container.querySelector('path')).toHaveAttribute('stroke', 'var(--color-surface)');
   });
 
-  it('carries no length of its own', () => {
+  it('is sized by classes in rem', () => {
     const { container } = render(<KeyButton open={false} onClick={() => {}} />);
 
     const svg = container.querySelector('svg')!;
     expect(svg).not.toHaveAttribute('width');
     expect(svg).not.toHaveAttribute('height');
+    expect(svg).toHaveAttribute('class', expect.stringMatching(/\bh-\[[\d.]+rem\]/));
+    expect(svg).toHaveAttribute('class', expect.stringMatching(/\bw-\[[\d.]+rem\]/));
   });
 });

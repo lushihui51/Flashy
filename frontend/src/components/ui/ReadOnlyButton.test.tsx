@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import ReadOnlyButton from 'src/components/ui/ReadOnlyButton';
 
 describe('ReadOnlyButton', () => {
-  it('is aria-disabled, never disabled, and a press calls onPress', async () => {
+  it('is aria-disabled and greyed, never disabled, and a press calls onPress', async () => {
     const onPress = vi.fn();
     const user = userEvent.setup();
     render(
@@ -20,7 +20,7 @@ describe('ReadOnlyButton', () => {
     expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(button).toBeEnabled();
     expect(button).toHaveAttribute('type', 'button');
-    expect(button).toHaveClass('h-9', 'w-9');
+    expect(button).toHaveClass('h-9', 'w-9', 'aria-disabled:text-(--color-aside)');
 
     await user.click(button);
 

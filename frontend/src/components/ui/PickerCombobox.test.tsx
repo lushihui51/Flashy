@@ -120,6 +120,7 @@ describe('PickerCombobox', () => {
     const input = screen.getByRole('combobox');
     expect(input).toHaveAttribute('readonly');
     expect(input).toBeEnabled();
+    expect(input).toHaveClass('text-(--color-aside)');
 
     await user.click(input);
     expect(onReadOnlyPress).toHaveBeenCalledTimes(1);

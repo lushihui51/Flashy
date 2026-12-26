@@ -40,12 +40,13 @@ describe('RatingMark', () => {
     expect(circles[0]).toHaveAttribute('stroke', 'var(--color-line)');
   });
 
-  it('is silent, and carries no length of its own', () => {
+  it('is silent, and sized by a class in rem', () => {
     const { container } = render(<RatingMark rating={3} />);
 
     const svg = container.querySelector('svg')!;
     expect(svg).toHaveAttribute('aria-hidden', 'true');
     expect(svg).not.toHaveAttribute('width');
     expect(svg).not.toHaveAttribute('height');
+    expect(svg).toHaveAttribute('class', expect.stringMatching(/\bsize-\[[\d.]+rem\]/));
   });
 });

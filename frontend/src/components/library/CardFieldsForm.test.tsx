@@ -59,6 +59,7 @@ describe('CardFieldsForm', () => {
     for (const input of screen.getAllByRole('textbox')) {
       expect(input).toHaveAttribute('readonly');
       expect(input).toBeEnabled();
+      expect(input).toHaveClass('text-(--color-aside)');
     }
     const back = screen.getByRole('textbox', { name: '[Back]' });
     await user.click(back);

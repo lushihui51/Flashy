@@ -57,13 +57,14 @@ describe('ChangeBadge', () => {
     expect(dash).toHaveAttribute('stroke', 'var(--color-aside)');
   });
 
-  it('is silent, carries no length of its own, and takes a class', () => {
+  it('is silent, sized by a class in rem, and takes a class', () => {
     const { container } = render(<ChangeBadge kind="up" className="absolute" />);
 
     const svg = container.querySelector('svg')!;
     expect(svg).toHaveAttribute('aria-hidden', 'true');
     expect(svg).not.toHaveAttribute('width');
     expect(svg).not.toHaveAttribute('height');
+    expect(svg).toHaveAttribute('class', expect.stringMatching(/\bsize-\[[\d.]+rem\]/));
     expect(svg).toHaveClass('absolute');
   });
 });

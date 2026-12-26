@@ -475,6 +475,8 @@ describe("AppShell guest's dimmed screen", () => {
 
     act(() => dimScreen());
     expect(guestScrim()).toBeDefined();
+    // Above the sheet's own overlay, z-20, and its panel, z-30.
+    expect(guestScrim()).toHaveClass('z-50');
     await user.keyboard('{Escape}');
     expect(guestScrim()).toBeUndefined();
     expect(sheet()).toBeInTheDocument();
