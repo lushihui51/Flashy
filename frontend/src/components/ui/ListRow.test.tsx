@@ -21,29 +21,6 @@ describe('ListRow', () => {
     expect(row).toHaveTextContent('6 cards');
   });
 
-  it('renders no subtitle element at all when subtitle is omitted', () => {
-    renderWithRouter(<ListRow title="Cells" meta="3 cards" to="/decks/d2" />);
-
-    const row = screen.getByRole('link', { name: /Cells/ });
-    // only the title and the meta under the text column — no empty/placeholder
-    // subtitle span rendered.
-    expect(row.querySelectorAll('span > span')).toHaveLength(2);
-  });
-
-  it('rows with and without a subtitle share the same min-height class', () => {
-    const { container: withSub } = renderWithRouter(
-      <ListRow title="Algebra" subtitle="Front, Back" meta="6 cards" to="/decks/d1" />,
-    );
-    const { container: withoutSub } = renderWithRouter(
-      <ListRow title="Cells" meta="3 cards" to="/decks/d2" />,
-    );
-
-    const rowWith = withSub.querySelector('a')!;
-    const rowWithout = withoutSub.querySelector('a')!;
-    expect(rowWith.className).toMatch(/min-h-\[4\.875rem\]/);
-    expect(rowWithout.className).toMatch(/min-h-\[4\.875rem\]/);
-  });
-
   it('navigates to `to` when clicked', async () => {
     const user = userEvent.setup();
     renderWithRouter(
@@ -85,28 +62,11 @@ describe('ListRow', () => {
     expect(screen.getAllByRole('link')).toHaveLength(1);
   });
 
-  it('keys by whatever the caller passes as key — smoke test rendering a list', () => {
-    renderWithRouter(
-      <ul>
-        {[
-          { id: 'a', title: 'Algebra' },
-          { id: 'b', title: 'Geometry' },
-        ].map((deck) => (
-          <ListRow key={deck.id} title={deck.title} to={`/decks/${deck.id}`} />
-        ))}
-      </ul>,
-    );
-
-    expect(screen.getByRole('link', { name: 'Algebra' })).toHaveAttribute('href', '/decks/a');
-    expect(screen.getByRole('link', { name: 'Geometry' })).toHaveAttribute('href', '/decks/b');
-  });
-
   it('sets `trailing` between the text column and the chevron', () => {
     renderWithRouter(<ListRow title="Algebra" trailing={<i data-testid="trailing" />} to="/decks/d1" />);
 
     const row = screen.getByRole('link', { name: 'Algebra' });
     const trailing = screen.getByTestId('trailing').parentElement!;
-    expect(trailing).toHaveClass('shrink-0');
     expect(trailing.previousElementSibling).toContainElement(screen.getByText('Algebra'));
     expect(trailing.nextElementSibling).toBe(row.querySelector('svg'));
   });

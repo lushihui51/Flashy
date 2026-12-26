@@ -18,7 +18,7 @@ describe('FormBar', () => {
     vi.unstubAllGlobals();
   });
 
-  it('is fixed to the foot of the column and carries the mark a reveal clears', () => {
+  it('is fixed to the foot of the column, beneath the scrims, and carries the mark a reveal clears', () => {
     renderBar();
 
     const bar = screen.getByTestId('form-bar');

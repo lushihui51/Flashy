@@ -29,12 +29,12 @@ describe('AuthSlot', () => {
     expect(openSignIn).toHaveBeenCalledTimes(1);
   });
 
-  it('draws Log in as a block', () => {
+  it('draws Log in in yellow', () => {
     mockSignedOut();
     renderWithRouter(<AuthSlot onAvatarClick={() => {}} />);
 
     const logIn = screen.getByRole('button', { name: 'Log in' });
-    expect(logIn).toHaveClass('tappable-sm', 'bg-(--color-main-action)');
+    expect(logIn).toHaveClass('bg-(--color-main-action)');
   });
 
   it('signed out: hands Log in to logInButtonRef', () => {

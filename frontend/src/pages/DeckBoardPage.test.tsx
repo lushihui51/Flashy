@@ -255,6 +255,44 @@ describe('DeckBoardPage from a practice with no active run', () => {
     expect(screen.queryByText(sentence)).not.toBeInTheDocument();
   });
 
+  it("a tap on a count clears the board's problem and changes what Save sends", async () => {
+    let body: unknown;
+    server.use(
+      http.put(
+        `${BASE}/api/practices/:practice_id/configurations/:deck_id`,
+        async ({ request }) => {
+          body = await request.json();
+          return HttpResponse.json({ deck_id: 'd1', ...(body as object) });
+        },
+      ),
+    );
+    const user = userEvent.setup();
+    renderBoard();
+    for (const field of ['[Protocol Name]', '[TCP or UDP]']) {
+      await user.click(await screen.findByRole('button', { name: field }));
+      await user.click(
+        within(await screen.findByRole('dialog')).getByRole('button', {
+          name: 'Answer · random draw',
+        }),
+      );
+    }
+    const sentence = 'Check how many random answer fields each card shows.';
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText(sentence)).toBeInTheDocument();
+
+    await user.click(within(area('Answer · random draw')).getByRole('checkbox', { name: '1' }));
+    expect(screen.queryByText(sentence)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(leaveCalls).toHaveBeenCalled());
+    expect(body).toEqual({
+      ...ARRAYS,
+      answer_field_ids: [],
+      answer_pool_ids: ['f2', 'f3'],
+      answer_pool_counts: [1],
+    });
+  });
+
   it('a failed Save says its sentence in the bar', async () => {
     server.use(
       http.put(`${BASE}/api/practices/:practice_id/configurations/:deck_id`, () =>

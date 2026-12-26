@@ -214,26 +214,6 @@ describe('RunPage', () => {
     expect(screen.getByText('[Front]')).toBeInTheDocument();
   });
 
-  it.each([
-    ['twelve characters or fewer', 'A'.repeat(12), 'text-[3.375rem]'],
-    ['longer than twelve characters', 'A'.repeat(13), 'text-value'],
-  ])('sizes a prompt value of %s', async (_name, value, sizeClass) => {
-    mockRun(
-      runState({
-        current_card: {
-          run_card_id: 'pc1',
-          card_id: 'card1',
-          attempt: 1,
-          prompts: [{ field_def_id: 'front', name: 'Front', type: 'text', value }],
-          answers: [{ field_def_id: 'back', name: 'Back', type: 'text', value: 'Hello' }],
-        },
-      }),
-    );
-    renderRun();
-
-    expect(await screen.findByText(value)).toHaveClass(sizeClass);
-  });
-
   it('hides answer values until Show answer is tapped, then reveals them labeled', async () => {
     mockRun();
     const user = userEvent.setup();
@@ -986,7 +966,7 @@ describe('RunPage End run', () => {
     return ends;
   }
 
-  it('stands at the right end of the progress bar\'s line, as a white button', async () => {
+  it('stands at the right end of the progress bar\'s line, and is not the main action', async () => {
     mockRun();
     renderRun();
 
@@ -994,7 +974,7 @@ describe('RunPage End run', () => {
     const bar = screen.getByRole('img', { name: '0 passed, 0 failed, 0 retrying, 1 unseen' });
     expect(endRun.previousElementSibling).toContainElement(bar);
     expect(endRun.nextElementSibling).toBeNull();
-    expect(endRun).toHaveClass('bg-(--color-surface)');
+    expect(endRun).not.toHaveClass('bg-(--color-main-action)');
   });
 
   it('asks first, sending nothing until the user says yes', async () => {

@@ -107,7 +107,6 @@ describe('DeckDetailPage', () => {
     const circle = heading.nextElementSibling!;
     expect(circle).toBe(screen.getByRole('img', { name: 'Mastery 42%' }));
     expect(circle.nextElementSibling).toBe(screen.getByRole('button', { name: 'Edit deck' }));
-    expect(heading).toHaveClass('flex-1');
   });
 
   it('shows no mastery circle for a deck with no card', async () => {

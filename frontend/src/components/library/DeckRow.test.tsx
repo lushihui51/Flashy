@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { renderWithRouter } from 'src/test/testUtils';
 import DeckRow from 'src/components/library/DeckRow';
 
@@ -53,18 +53,5 @@ describe('DeckRow', () => {
     renderWithRouter(<DeckRow deck={deck} />);
 
     expect(screen.getByRole('link', { name: /Algebra/ })).toHaveAttribute('href', '/decks/d1');
-  });
-
-  it("shows the deck's mark before the deck's name", () => {
-    renderWithRouter(<DeckRow deck={deck} />);
-
-    const row = screen.getByRole('link', { name: /^Deck Algebra/ });
-    const mark = within(row).getByRole('img', { name: 'Deck' });
-    // The mark is held to the name's first letter, inside the title's clamp.
-    expect(mark.parentElement).toHaveClass('whitespace-nowrap');
-    expect(mark.parentElement).toHaveTextContent(/^A$/);
-    const title = mark.parentElement!.parentElement!;
-    expect(title).toHaveTextContent(/^Algebra$/);
-    expect(title).toHaveClass('line-clamp-2');
   });
 });

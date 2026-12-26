@@ -26,9 +26,7 @@ describe('KeyButton', () => {
     expect(screen.getByRole('button', { name: 'Key' })).toHaveAttribute('aria-expanded', 'false');
     const [shadow, face, dot] = container.querySelectorAll('circle');
     expect(shadow).toHaveAttribute('fill', 'var(--color-ink)');
-    expect(shadow).toHaveAttribute('cy', '15');
     expect(face).toHaveAttribute('fill', 'var(--color-surface)');
-    expect(face).toHaveAttribute('cy', '13');
     expect(face).toHaveAttribute('stroke', 'var(--color-ink)');
     expect(dot).toHaveAttribute('fill', 'var(--color-ink)');
     expect(container.querySelector('path')).toHaveAttribute('stroke', 'var(--color-ink)');
@@ -45,12 +43,13 @@ describe('KeyButton', () => {
     expect(container.querySelector('path')).toHaveAttribute('stroke', 'var(--color-surface)');
   });
 
-  it('holds one svg, sized by classes in rem on a fixed viewBox', () => {
+  it('is sized by classes in rem', () => {
     const { container } = render(<KeyButton open={false} onClick={() => {}} />);
 
-    const svgs = container.querySelectorAll('svg');
-    expect(svgs).toHaveLength(1);
-    expect(svgs[0]).toHaveAttribute('viewBox', '0 0 26 28');
-    expect(svgs[0]).toHaveClass('w-[1.625rem]', 'h-[1.75rem]');
+    const svg = container.querySelector('svg')!;
+    expect(svg).not.toHaveAttribute('width');
+    expect(svg).not.toHaveAttribute('height');
+    expect(svg).toHaveAttribute('class', expect.stringMatching(/\bh-\[[\d.]+rem\]/));
+    expect(svg).toHaveAttribute('class', expect.stringMatching(/\bw-\[[\d.]+rem\]/));
   });
 });

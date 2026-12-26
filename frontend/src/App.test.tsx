@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
-import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { mockSignedOut } from 'src/test/mocks/clerk';
 import { appRoutes } from 'src/App';
@@ -35,16 +35,28 @@ function renderAt(path: string) {
   return router;
 }
 
-describe('the route tree', () => {
-  it('has one boundary route under the shell, with the catch-all as its last child', () => {
-    expect(appRoutes).toHaveLength(1);
-    const shellChildren = appRoutes[0]?.children;
-    expect(shellChildren).toHaveLength(1);
+describe('the one error boundary', () => {
+  it('puts every page under the shell and one boundary, and lets no other route catch a failure', () => {
+    const catching: RouteObject[] = [];
+    const pagesOutside: string[] = [];
+    const walk = (routes: RouteObject[], inside: boolean) => {
+      for (const route of routes) {
+        const catches = route.errorElement != null || route.ErrorBoundary != null;
+        if (catches) catching.push(route);
+        if (!inside && !catches && (route.path !== undefined || route.index)) {
+          pagesOutside.push(route.path ?? 'index');
+        }
+        walk(route.children ?? [], inside || catches);
+      }
+    };
 
-    const boundary = shellChildren?.[0];
-    expect(boundary?.path).toBeUndefined();
-    expect(boundary?.errorElement).toBeTruthy();
-    expect(boundary?.children?.at(-1)?.path).toBe('*');
+    // A second top-level route would draw its page without the shell.
+    expect(appRoutes).toHaveLength(1);
+    walk(appRoutes, false);
+
+    expect(catching).toHaveLength(1);
+    expect(catching[0]).not.toBe(appRoutes[0]);
+    expect(pagesOutside).toEqual([]);
   });
 });
 

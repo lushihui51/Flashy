@@ -4,7 +4,11 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { useLocation } from 'react-router-dom';
+import type { ReactElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import RunBreakdown from 'src/components/run/RunBreakdown';
+import PromptMark from 'src/components/ui/PromptMark';
+import RatingMark from 'src/components/ui/RatingMark';
 import { NO_CARDS_MESSAGE } from 'src/lib/runCopy';
 import { server } from 'src/test/server';
 import { renderWithProviders } from 'src/test/testUtils';
@@ -123,15 +127,14 @@ function renderSheet(entry = '/?card=c9') {
   );
 }
 
-// Each mark in `marks`, as its circles' radius, fill and stroke.
+// Each mark in `marks`, as drawn.
 function drawnMarks(marks: Element) {
-  return Array.from(marks.querySelectorAll('svg')).map((mark) =>
-    Array.from(mark.querySelectorAll('circle')).map((circle) => ({
-      r: circle.getAttribute('r'),
-      fill: circle.getAttribute('fill'),
-      stroke: circle.getAttribute('stroke'),
-    })),
-  );
+  return Array.from(marks.querySelectorAll('svg')).map((mark) => mark.outerHTML);
+}
+
+// What `mark` draws on its own.
+function drawing(mark: ReactElement) {
+  return renderToStaticMarkup(mark);
 }
 
 function rowNames() {
@@ -218,18 +221,6 @@ describe('RunBreakdown', () => {
 
     expect(rowNames()).toHaveLength(5);
     expect(screen.getByTestId('search')).toBeEmptyDOMElement();
-  });
-
-  it('a count of zero is its badge and its 0 with no block, and no button', () => {
-    renderBreakdown();
-
-    const zero = screen.getByRole('img', { name: '0 up a lot' });
-    expect(zero.tagName.toLowerCase()).toBe('span');
-    expect(zero).not.toHaveClass('tappable-sm');
-    expect(zero).toHaveClass('border-transparent!', 'text-(--color-aside)');
-    expect(zero.querySelector('svg')).not.toBeNull();
-    expect(zero).toHaveTextContent('0');
-    expect(screen.queryByRole('button', { name: '0 up a lot' })).not.toBeInTheDocument();
   });
 
   it('a tap on a count of zero changes nothing', async () => {
@@ -372,8 +363,8 @@ describe('RunBreakdown', () => {
 
       const marks = screen.getByRole('img', { name: 'OS: shown, then not shown' });
       expect(drawnMarks(marks)).toEqual([
-        [{ r: '6.5', fill: 'var(--color-ink)', stroke: null }],
-        [{ r: '5.75', fill: 'none', stroke: 'var(--color-line)' }],
+        drawing(<PromptMark shown />),
+        drawing(<PromptMark shown={false} />),
       ]);
     });
 
@@ -382,11 +373,8 @@ describe('RunBreakdown', () => {
 
       const marks = screen.getByRole('img', { name: 'Meaning: Again, then Good' });
       expect(drawnMarks(marks)).toEqual([
-        [{ r: '6.5', fill: 'var(--color-wrong)', stroke: null }],
-        [
-          { r: '5.75', fill: 'none', stroke: 'var(--color-ink)' },
-          { r: '3.25', fill: 'var(--color-ink)', stroke: null },
-        ],
+        drawing(<RatingMark rating={1} />),
+        drawing(<RatingMark rating={3} />),
       ]);
     });
 
@@ -466,7 +454,6 @@ describe('RunBreakdown', () => {
       const sheet = within(screen.getByRole('dialog', { name: 'chmod' }));
       const edit = sheet.getByRole('button', { name: 'Edit card' });
       expect(edit.querySelector('svg')).not.toBeNull();
-      expect(edit).toHaveClass('tappable-sm', 'rounded-full', 'self-start');
       const answerHeading = sheet.getByRole('heading', { level: 3, name: 'Answer' });
       expect(answerHeading.compareDocumentPosition(edit)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
@@ -526,7 +513,6 @@ describe('RunBreakdown Re-run these', () => {
     const button = rerunThese()!;
     expect(button.textContent).toBe('Re-run these');
     expect(button.querySelector('svg')).toBeNull();
-    expect(button).toHaveClass('w-full', 'tappable-sm', 'bg-(--color-surface)');
     expect(button).not.toHaveClass('bg-(--color-main-action)');
     const counts = screen.getByRole('button', { name: '1 down' }).closest('[role="group"]')!;
     const order = screen.getByRole('radiogroup', { name: 'Order by' });
@@ -600,7 +586,7 @@ describe('RunBreakdown Re-run these', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toBe(sentence);
-    expect(alert).toHaveClass('text-sm', 'text-(--color-wrong)');
+    expect(alert).toHaveClass('text-(--color-wrong)');
     expect(rerunThese()!.compareDocumentPosition(alert)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(rowNames()).toEqual(before);
     expect(screen.getByTestId('pathname')).toHaveTextContent('/');

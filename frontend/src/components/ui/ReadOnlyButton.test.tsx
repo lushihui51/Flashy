@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import ReadOnlyButton from 'src/components/ui/ReadOnlyButton';
 
 describe('ReadOnlyButton', () => {
-  it('is aria-disabled, never disabled, and a press calls onPress', async () => {
+  it('is aria-disabled and greyed, never disabled, and a press calls onPress', async () => {
     const onPress = vi.fn();
     const user = userEvent.setup();
     render(

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import DeckLine from 'src/components/practice/DeckLine';
 
 const DECKS = [
@@ -8,24 +8,20 @@ const DECKS = [
   { deck_id: 'd2', deck_name: 'Ports' },
 ];
 
+/** What a screen reader says for `node`, in document order: each image's label and each text. */
+function spoken(node: Node): string {
+  if (node instanceof Element && node.getAttribute('role') === 'img') {
+    return node.getAttribute('aria-label') ?? '';
+  }
+  if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? '';
+  return Array.from(node.childNodes).map(spoken).join('');
+}
+
 describe('DeckLine', () => {
-  it('writes each deck by its name, joined by " · "', () => {
+  it('says each deck as its mark, then its name, joined by " · "', () => {
     const { container } = render(<DeckLine decks={DECKS} />);
 
-    expect(container).toHaveTextContent(/^Commands · Ports$/);
-  });
-
-  it('puts the deck mark before each name', () => {
-    const { container } = render(<DeckLine decks={DECKS} />);
-
-    expect(screen.getAllByRole('img', { name: 'Deck' })).toHaveLength(2);
-    // Each mark is held to its name's first letter alone, so a long name breaks between its words.
-    const held = Array.from(container.querySelectorAll('.whitespace-nowrap'));
-    expect(held.map((span) => span.firstElementChild?.getAttribute('aria-label'))).toEqual([
-      'Deck',
-      'Deck',
-    ]);
-    expect(held.map((span) => span.textContent)).toEqual([' C', ' P']);
+    expect(spoken(container)).toBe('Deck Commands · Deck Ports');
   });
 
   it('writes one deck with no joiner', () => {

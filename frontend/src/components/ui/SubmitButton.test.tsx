@@ -124,6 +124,23 @@ describe('SubmitButton', () => {
     expect(scrollBy).toHaveBeenCalledWith(0, 640 - 500);
   });
 
+  it('brings the whole part on screen, not its sentence alone', async () => {
+    renderWithRouter(
+      <>
+        <div data-reveal-part data-rect="-100,40">
+          <p data-reveal-sentence data-rect="20,40">
+            Name is required.
+          </p>
+        </div>
+        <SubmitButton ready={false}>Create</SubmitButton>
+      </>,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Create' }));
+
+    expect(scrollBy).toHaveBeenCalledExactlyOnceWith(0, -100);
+  });
+
   it('a tap while ready calls onPress and reveals nothing', async () => {
     const onPress = vi.fn();
     renderWithRouter(

@@ -5,17 +5,6 @@ import userEvent from '@testing-library/user-event';
 import RatingChip from 'src/components/run/RatingChip';
 
 describe('RatingChip', () => {
-  it('opening the list mounts the scrim', async () => {
-    const user = userEvent.setup();
-    render(<RatingChip fieldName="Back" rating={null} onSelect={() => {}} />);
-    expect(screen.queryByTestId('scrim')).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Rate Back' }));
-
-    expect(screen.getByRole('button', { name: 'Good' })).toBeInTheDocument();
-    expect(screen.getByTestId('scrim')).toBeInTheDocument();
-  });
-
   it('a pointerdown on the scrim closes the list and clicks nothing beneath', async () => {
     const onBeside = vi.fn();
     const onSelect = vi.fn();

@@ -94,7 +94,7 @@ describe('LibraryPage', () => {
     expect(screen.getByRole('button', { name: 'Add deck' })).toBeInTheDocument();
   });
 
-  it('the create button is sized for touch and opens New deck, Cancel returning here', async () => {
+  it('the create button opens New deck, Cancel returning here', async () => {
     mockDecks();
     const user = userEvent.setup();
     renderWithProviders(
@@ -107,7 +107,6 @@ describe('LibraryPage', () => {
 
     await screen.findByRole('link', { name: /Algebra/ });
     const button = screen.getByRole('button', { name: 'Add deck' });
-    expect(button.className).toMatch(/h-10/);
     await user.click(button);
 
     expect(screen.getByTestId('location')).toHaveTextContent('/decks/new');

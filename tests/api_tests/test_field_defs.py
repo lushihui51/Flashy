@@ -73,6 +73,17 @@ class TestFieldDefLifecycle:
         assert by_id[reversed_ids[0]] == 0
         assert by_id[reversed_ids[1]] == 1
 
+    def test_reorder_missing_a_field_refused_and_positions_kept(
+        self, client, existing_deck, existing_field_defs
+    ):
+        ids = [fd["id"] for fd in existing_field_defs]
+
+        response = client.post(f"/api/decks/{existing_deck['id']}/fields/reorder", json=ids[1:])
+        assert response.status_code == 400
+
+        listed = client.get(f"/api/decks/{existing_deck['id']}/fields").json()
+        assert [fd["id"] for fd in sorted(listed, key=lambda fd: fd["position"])] == ids
+
     def test_type_change_rejected(self, client, existing_field_defs):
         field_id = existing_field_defs[0]["id"]
         response = client.patch(f"/api/fields/{field_id}", json={"type": "image"})

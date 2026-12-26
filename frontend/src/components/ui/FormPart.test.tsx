@@ -27,7 +27,7 @@ describe('FormPart', () => {
     const sentence = screen.getByRole('alert');
     expect(sentence).toHaveTextContent('Name is required.');
     expect(sentence).toHaveAttribute('data-reveal-sentence');
-    expect(sentence).toHaveClass('text-sm', 'text-(--color-wrong)');
+    expect(sentence).toHaveClass('text-(--color-wrong)');
     expect(sentence.closest('[data-reveal-part]')).toBe(container.firstElementChild);
     expect(sentence.previousElementSibling).toBe(screen.getByRole('textbox', { name: 'Name' }));
   });
@@ -41,7 +41,7 @@ describe('FormPart', () => {
 
     const sentence = screen.getByText('Give this practice a name to create it.');
     expect(sentence).toHaveAttribute('data-reveal-sentence');
-    expect(sentence).toHaveClass('text-sm', 'text-(--color-aside)');
+    expect(sentence).toHaveClass('text-(--color-aside)');
     expect(screen.queryByRole('alert')).toBeNull();
   });
 

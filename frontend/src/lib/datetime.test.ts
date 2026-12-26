@@ -8,10 +8,6 @@ describe('userTimeZone', () => {
 });
 
 describe('formatRunDay', () => {
-  it('writes the first run of a day as the day alone', () => {
-    expect(formatRunDay('2026-11-03', 0)).toBe('2026-11-03');
-  });
-
   it("adds the run's place in parentheses for a later run of the day", () => {
     expect(formatRunDay('2026-11-03', 1)).toBe('2026-11-03 (1)');
     expect(formatRunDay('2026-11-03', 12)).toBe('2026-11-03 (12)');

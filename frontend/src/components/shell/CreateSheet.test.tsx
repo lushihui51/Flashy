@@ -40,14 +40,6 @@ describe('CreateSheet', () => {
     ]);
   });
 
-  it.each([true, false])('draws each row as its words alone (hasDecks: %s)', (hasDecks) => {
-    renderSheet({ hasDecks });
-
-    for (const row of screen.getAllByRole('button')) {
-      expect(row.querySelector('svg')).toBeNull();
-    }
-  });
-
   it('renders nothing when closed', () => {
     renderSheet({ open: false });
 

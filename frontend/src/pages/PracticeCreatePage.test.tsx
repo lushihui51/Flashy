@@ -421,7 +421,7 @@ describe('PracticeCreatePage for a guest', () => {
     });
 
     expect(nameInput()).toHaveAttribute('readonly');
-    expect(nameInput()).toHaveClass('outlined-line', 'text-(--color-aside)');
+    expect(nameInput()).toHaveClass('text-(--color-aside)');
     const picker = screen.getByRole('combobox', { name: 'Search decks' });
     expect(picker).toHaveAttribute('readonly');
     expect(remove).toHaveAttribute('aria-disabled', 'true');

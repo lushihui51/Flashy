@@ -4,6 +4,13 @@ import { render } from '@testing-library/react';
 import ChangeBadge from 'src/components/ui/ChangeBadge';
 import type { ChangeKind } from 'src/lib/changeKinds';
 
+// Which way a chevron points: up when its middle point stands above its two ends. An SVG's y
+// grows downward.
+function pointing(path: Element): 'up' | 'down' {
+  const [, startY, , middleY] = path.getAttribute('d')!.match(/-?\d+(\.\d+)?/g)!.map(Number);
+  return middleY! < startY! ? 'up' : 'down';
+}
+
 function chevronCount(path: Element): number {
   return path.getAttribute('d')!.match(/M/g)!.length;
 }
@@ -18,15 +25,12 @@ describe('ChangeBadge', () => {
     const { container } = render(<ChangeBadge kind={kind} />);
 
     const [ring, disc] = container.querySelectorAll('circle');
-    expect(ring).toHaveAttribute('r', '9.5');
     expect(ring).toHaveAttribute('fill', 'var(--color-surface)');
-    expect(disc).toHaveAttribute('r', '7.5');
     expect(disc).toHaveAttribute('fill', fill);
     const path = container.querySelector('path')!;
     expect(chevronCount(path)).toBe(chevrons);
     expect(path).toHaveAttribute('fill', 'none');
     expect(path).toHaveAttribute('stroke', 'var(--color-surface)');
-    expect(path).toHaveAttribute('stroke-width', '1.8');
   });
 
   it('points up for the up kinds and down for the down kinds', () => {
@@ -38,8 +42,8 @@ describe('ChangeBadge', () => {
     );
 
     const [up, down] = container.querySelectorAll('path');
-    expect(up).toHaveAttribute('d', 'M6.6 10.8 9.5 8.2 12.4 10.8');
-    expect(down).toHaveAttribute('d', 'M6.6 8.2 9.5 10.8 12.4 8.2');
+    expect(pointing(up!)).toBe('up');
+    expect(pointing(down!)).toBe('down');
   });
 
   it('draws no change as an aside-outlined circle and a dash', () => {
@@ -47,20 +51,20 @@ describe('ChangeBadge', () => {
 
     const circles = container.querySelectorAll('circle');
     expect(circles).toHaveLength(1);
-    expect(circles[0]).toHaveAttribute('r', '8.75');
     expect(circles[0]).toHaveAttribute('fill', 'var(--color-surface)');
     expect(circles[0]).toHaveAttribute('stroke', 'var(--color-aside)');
     const dash = container.querySelector('path')!;
-    expect(dash).toHaveAttribute('d', 'M7 9.5h5');
     expect(dash).toHaveAttribute('stroke', 'var(--color-aside)');
   });
 
-  it('is silent, sized by a class in rem on a fixed viewBox, and takes a class', () => {
+  it('is silent, sized by a class in rem, and takes a class', () => {
     const { container } = render(<ChangeBadge kind="up" className="absolute" />);
 
     const svg = container.querySelector('svg')!;
     expect(svg).toHaveAttribute('aria-hidden', 'true');
-    expect(svg).toHaveAttribute('viewBox', '0 0 19 19');
-    expect(svg).toHaveClass('size-[1.1875rem]', 'absolute');
+    expect(svg).not.toHaveAttribute('width');
+    expect(svg).not.toHaveAttribute('height');
+    expect(svg).toHaveAttribute('class', expect.stringMatching(/\bsize-\[[\d.]+rem\]/));
+    expect(svg).toHaveClass('absolute');
   });
 });

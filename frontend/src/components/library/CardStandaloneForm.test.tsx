@@ -251,7 +251,6 @@ describe('CardStandaloneForm — create mode', () => {
     await user.click(await screen.findByPlaceholderText('Deck'));
     const row = (await screen.findByText('French Vocab')).closest('[role="option"]') as HTMLElement;
     expect(row).toHaveTextContent(/^French Vocab$/);
-    expect(screen.queryByText('Languages')).not.toBeInTheDocument();
   });
 
   it('with no decks yet, the picker still offers "New deck…" and leads to deck creation', async () => {
@@ -459,6 +458,28 @@ describe('CardStandaloneForm — create mode', () => {
     expect(await screen.findByRole('textbox', { name: '[Word]' })).toBeInTheDocument();
   });
 
+  it('with values typed, New deck… asks before clearing them, and Cancel keeps them', async () => {
+    mockAll();
+    const user = userEvent.setup();
+    renderForm({ pathname: '/cards/new', state: { deckId: 'd1' } });
+
+    await user.type(await screen.findByRole('textbox', { name: '[Front]' }), 'Bonjour');
+    await user.click(screen.getByRole('combobox'));
+    await user.click(await screen.findByRole('option', { name: /New deck…/ }));
+
+    expect(await screen.findByText('Create a new deck?')).toBeInTheDocument();
+    const cancels = screen.getAllByRole('button', { name: 'Cancel' });
+    await user.click(cancels[cancels.length - 1]!);
+    expect(screen.getByRole('textbox', { name: '[Front]' })).toHaveValue('Bonjour');
+    expect(screen.queryByTestId('location')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('combobox'));
+    await user.click(await screen.findByRole('option', { name: /New deck…/ }));
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/decks/new'));
+  });
+
   it('Cancel with no changes navigates back to /library when no deck is chosen', async () => {
     mockAll();
     const user = userEvent.setup();
@@ -537,27 +558,113 @@ describe('CardStandaloneForm — edit mode', () => {
     expect(leaveCalls).toHaveBeenCalledExactlyOnceWith('/decks/d1');
   });
 
-  it('Delete card confirms, then deletes and navigates back to the deck', async () => {
+  it("Delete card confirms, then deletes, navigates back to the deck, and the card's address no longer shows it", async () => {
     mockAll();
-    let deleteCalled = false;
+    let deleted = false;
+    // Holds the read of the deleted card open, so whatever the form shows before the answer
+    // can be seen.
+    let answerTheRead = () => {};
+    const answered = new Promise<void>((resolve) => {
+      answerTheRead = resolve;
+    });
     server.use(
       http.delete(`${BASE}/api/cards/:id`, () => {
-        deleteCalled = true;
+        deleted = true;
         return new HttpResponse(null, { status: 204 });
       }),
+      http.get(`${BASE}/api/cards/:id`, async () => {
+        if (!deleted) return HttpResponse.json(card1);
+        await answered;
+        return HttpResponse.json({ detail: 'Card not found' }, { status: 404 });
+      }),
     );
+    // Stands in for whatever leads the user back to the deleted card's address, such as an old link.
+    function OpenTheCardAgain() {
+      const navigate = useNavigate();
+      return (
+        <button type="button" onClick={() => void navigate('/cards/c1/edit')}>
+          Open the card again
+        </button>
+      );
+    }
     const user = userEvent.setup();
-    const { queryClient } = renderForm('/cards/c1/edit');
+    renderWithProviders(
+      <Routes>
+        <Route path="/cards/:cardId/edit" element={<CardStandaloneForm mode="edit" />} />
+        <Route
+          path="/decks/:deckId"
+          element={
+            <>
+              <LocationProbe />
+              <OpenTheCardAgain />
+            </>
+          }
+        />
+      </Routes>,
+      ['/cards/c1/edit'],
+    );
 
     await user.click(await screen.findByRole('button', { name: 'Delete card' }));
     expect(await screen.findByText('Delete card?')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Delete' }));
 
-    await waitFor(() => expect(deleteCalled).toBe(true));
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/decks/d1'));
+    expect(deleted).toBe(true);
     expect(leaveCalls).toHaveBeenCalledExactlyOnceWith('/decks/d1');
-    // The deleted card's query is gone from the cache once the form has left.
-    await waitFor(() => expect(queryClient.getQueryCache().find({ queryKey: ['card', 'c1'] })).toBeUndefined());
+
+    await user.click(screen.getByRole('button', { name: 'Open the card again' }));
+    expect(screen.queryByDisplayValue('Bonjour')).not.toBeInTheDocument();
+    answerTheRead();
+    expect(await screen.findByText('Card not found.')).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('Bonjour')).not.toBeInTheDocument();
+  });
+
+  it('a failed Delete card says why in the bar, closes its question and stays on the card', async () => {
+    mockAll();
+    server.use(
+      http.delete(`${BASE}/api/cards/:id`, () =>
+        HttpResponse.json({ detail: 'boom' }, { status: 500 }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderForm('/cards/c1/edit');
+
+    await user.click(await screen.findByRole('button', { name: 'Delete card' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+
+    expect(await within(screen.getByTestId('form-bar')).findByRole('alert')).toHaveTextContent(
+      'Flashy is having trouble right now. Try again in a moment.',
+    );
+    expect(screen.queryByText('Delete card?')).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: '[Front]' })).toHaveValue('Bonjour');
+    expect(leaveCalls).not.toHaveBeenCalled();
+  });
+
+  it("Cancel on either of the form's questions closes it and changes nothing", async () => {
+    mockAll();
+    const user = userEvent.setup();
+    renderForm('/cards/c1/edit');
+    const requests = recordRequests();
+    const front = await screen.findByRole('textbox', { name: '[Front]' });
+    const cancelTheQuestion = async () => {
+      const cancels = screen.getAllByRole('button', { name: 'Cancel' });
+      await user.click(cancels[cancels.length - 1]!);
+    };
+
+    await user.type(front, '!');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(await screen.findByText('Discard this card?')).toBeInTheDocument();
+    await cancelTheQuestion();
+    expect(screen.queryByText('Discard this card?')).not.toBeInTheDocument();
+    expect(front).toHaveValue('Bonjour!');
+
+    await user.click(screen.getByRole('button', { name: 'Delete card' }));
+    expect(await screen.findByText('Delete card?')).toBeInTheDocument();
+    await cancelTheQuestion();
+    expect(screen.queryByText('Delete card?')).not.toBeInTheDocument();
+
+    expect(requests.filter((request) => !request.startsWith('GET'))).toEqual([]);
+    expect(leaveCalls).not.toHaveBeenCalled();
   });
 
   it('shows a not-found message instead of crashing for a missing card', async () => {
